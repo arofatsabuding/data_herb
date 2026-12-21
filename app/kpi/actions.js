@@ -46,9 +46,9 @@ export async function checkFetch() {
   return { busy: fetchInProgress() };
 }
 
-// ดึงรายงาน ณ ปัจจุบัน โดยไม่รอ 22:00 — ต้อง login ด้วย ThaiD ก่อน (ACCESS.fetch)
+// ดึงรายงาน ณ ปัจจุบัน โดยไม่รอ 22:00 — เฉพาะผู้ดูแลขึ้นไป (ACCESS.fetch)
 export async function fetchNow() {
-  if (!(await userFor('fetch'))) return { error: 'กรุณาเข้าสู่ระบบก่อนดึงรายงาน' };
+  if (!(await userFor('fetch'))) return { error: 'ดึงรายงานได้เฉพาะผู้ดูแลระบบ' };
   const busy = fetchInProgress();
   if (busy) return { busy };
   // ตรวจซ้ำอีกครั้งตอนสั่ง เผื่อมีคนกดพร้อมกัน

@@ -48,7 +48,7 @@ npm run test:smoke      # ตรวจหน้าเว็บ/API/MCP ของ
 | ที่ | ทำอะไร |
 |---|---|
 | `app/search`, `app/drug/[id]` | เมนู **ข้อมูลยา** (ค้นหา + รายละเอียด + dropdown เลือก Drug Group พร้อมอัตราเบิก) · `app/groups` เหลือแค่ redirect ไป `/search` (เอาเมนู Drug Group ออกแล้ว) |
-| `app/kpi` (+ `actions.js`) | เมนู **มูลค่ายาสมุนไพร** (เดิมชื่อ "ตัวชี้วัด") — เลือกระดับพื้นที่, เลือกปีที่เทียบ (cookie `kpi_years`), เลือกไฟล์ข้อมูลแต่ละปี (cookie `kpi_files`), ปุ่มดึงรายงาน, เปรียบเทียบ 2 ช่วงเวลาในปีเดียวกัน (`resolveSnapshots`, `getSnapshotCompare`) |
+| `app/kpi` (+ `actions.js`) | เมนู **มูลค่ายาสมุนไพร** (เดิมชื่อ "ตัวชี้วัด") — เลือกระดับพื้นที่, เลือกปีที่เทียบ (cookie `kpi_years`), เลือกไฟล์ข้อมูลแต่ละปี (cookie `kpi_files`), ปุ่มดึงรายงาน (`ACCESS.fetch` = ผู้ดูแลขึ้นไป), เปรียบเทียบ 2 ช่วงเวลาในปีเดียวกัน (`resolveSnapshots`, `getSnapshotCompare`) |
 | `app/drugcat` (+ `actions.js`, `lib/drugcat.js`, `components/DrugcatChecker.jsx`) | เมนู **วิเคราะห์ DrugCat** (ไม่ต้อง login) — อัปโหลด Drug Catalogue ของหน่วยบริการ อ่านในเบราว์เซอร์ (ไม่เก็บไฟล์) → PRODUCTCAT = 3, HOSPDRUGCODE เลือก DATEEFFECTIVE ล่าสุด (ไม่นับอนาคต) → TMTID หา Drug Group / ED ใน `ttmt_master` + อัตราเบิก `drug_group_rates` (server action `lookupDrugcat`) · ถูกต้อง = มี Drug Group |
 | `app/analysis` (+ `app/api/analysis/drug-usage`) | เมนู **วิเคราะห์รหัสยา** (ต้อง login) — ยาที่ใช้มาก แบ่ง 3 กลุ่มการเบิกจ่าย (`CLAIM_GROUPS`) + กราฟความเสียหาย (`components/UsageCharts.jsx`) + ผู้ผลิต (`getDrugUsage`, `usageByManufacturer` ใน `lib/kpi.js`, cache ในหน่วยความจำ) |
 | `app/stats` | เมนู **สรุป** (ต้อง login) — สรุปมูลค่ายาสมุนไพรระดับประเทศ + สถิติฐานข้อมูลยา |
