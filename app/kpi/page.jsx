@@ -1108,14 +1108,14 @@ function TargetLevelTable({ level, rows, q, cy, now }) {
   const hl = (k) => (k === now ? 'bg-amber-50/60' : '');
   const cells = (r, cls = 'px-4 py-2') => (
     <>
-      <td className={`${cls} text-right font-semibold text-emerald-700`}>{num(r.value)}</td>
+      <td className={`${cls} whitespace-nowrap text-right font-semibold tabular-nums text-emerald-700`}>{num(r.value)}</td>
       {TARGET_PERIODS.map((p) => {
         const v = pct(r.value, r[p.key]);
         return [
-          <td key={p.key} className={`${cls} text-right ${hl(p.key)}`}>
+          <td key={p.key} className={`${cls} whitespace-nowrap border-l border-gray-100 text-right tabular-nums ${hl(p.key)}`}>
             {num(r[p.key])}
           </td>,
-          <td key={`${p.key}-pct`} className={`${cls} whitespace-nowrap text-right ${hl(p.key)}`}>
+          <td key={`${p.key}-pct`} className={`${cls} whitespace-nowrap text-right tabular-nums ${hl(p.key)}`}>
             {v === null ? '-' : <span className={v >= 100 ? 'font-semibold text-emerald-700' : 'text-gray-700'}>{v.toFixed(2)}%</span>}
           </td>,
         ];
@@ -1128,18 +1128,35 @@ function TargetLevelTable({ level, rows, q, cy, now }) {
         ระดับ{L.label} ({num(rows.length)} {{ hosp: 'แห่ง', zone: 'เขต', province: 'จังหวัด', district: 'อำเภอ' }[level]})
       </h3>
       <div className="max-h-[32rem] overflow-auto">
-        <table id={`kpi-targets-${level}`} className="w-full text-sm">
+        <table id={`kpi-targets-${level}`} className="w-full min-w-[56rem] text-sm">
           <thead className="sticky top-0 bg-emerald-50 text-left text-gray-700">
             <tr>
-              <th className="px-4 py-3 font-semibold">#</th>
-              <th className="px-4 py-3 font-semibold">{L.label}</th>
-              <th className={head}>มูลค่า {cy}</th>
+              <th rowSpan={2} className="w-12 px-4 py-2 align-bottom font-semibold">#</th>
+              <th rowSpan={2} className="min-w-[14rem] px-4 py-2 align-bottom font-semibold">{L.label}</th>
+              <th rowSpan={2} className={`${head} align-bottom`}>
+                มูลค่า {cy}
+                <div className="text-xs font-normal text-gray-500">(บาท)</div>
+              </th>
+              {TARGET_PERIODS.map((p) => (
+                <th
+                  key={p.key}
+                  colSpan={2}
+                  className={`border-b border-l border-emerald-100 px-4 pb-1 pt-2 text-center font-semibold ${p.key === now ? 'bg-amber-100' : ''}`}
+                >
+                  {p.label}
+                  {p.key === now && <span className="ml-1 text-xs font-normal text-amber-700">(รอบปัจจุบัน)</span>}
+                </th>
+              ))}
+            </tr>
+            <tr>
+              {/* แถวหัวตารางที่ 2 ใน Excel: เว้น 3 คอลัมน์แรกให้ตรงกับข้อมูล */}
+              <th className="hidden" colSpan={3}></th>
               {TARGET_PERIODS.map((p) => [
-                <th key={p.key} className={`${head} ${p.key === now ? 'bg-amber-100' : ''}`}>
-                  เป้าหมาย {p.label}
+                <th key={p.key} className={`border-l border-emerald-100 ${head} pb-2 pt-1 ${p.key === now ? 'bg-amber-100' : ''}`} data-excel={`เป้าหมาย ${p.label}`}>
+                  เป้าหมาย
                 </th>,
-                <th key={`${p.key}-pct`} className={`${head} ${p.key === now ? 'bg-amber-100' : ''}`}>
-                  % ของเป้า {p.label}
+                <th key={`${p.key}-pct`} className={`${head} pb-2 pt-1 ${p.key === now ? 'bg-amber-100' : ''}`} data-excel={`% ของเป้า ${p.label}`}>
+                  % ของเป้า
                 </th>,
               ])}
             </tr>

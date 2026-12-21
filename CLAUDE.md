@@ -49,11 +49,12 @@ npm run test:smoke      # ตรวจหน้าเว็บ/API/MCP ของ
 |---|---|
 | `app/search`, `app/drug/[id]` | เมนู **ข้อมูลยา** (ค้นหา + รายละเอียด + dropdown เลือก Drug Group พร้อมอัตราเบิก) · `app/groups` เหลือแค่ redirect ไป `/search` (เอาเมนู Drug Group ออกแล้ว) |
 | `app/kpi` (+ `actions.js`) | เมนู **มูลค่ายาสมุนไพร** (เดิมชื่อ "ตัวชี้วัด") — เลือกระดับพื้นที่, เลือกปีที่เทียบ (cookie `kpi_years`), เลือกไฟล์ข้อมูลแต่ละปี (cookie `kpi_files`), ปุ่มดึงรายงาน, เปรียบเทียบ 2 ช่วงเวลาในปีเดียวกัน (`resolveSnapshots`, `getSnapshotCompare`) |
+| `app/drugcat` (+ `actions.js`, `lib/drugcat.js`, `components/DrugcatChecker.jsx`) | เมนู **วิเคราะห์ DrugCat** (ไม่ต้อง login) — อัปโหลด Drug Catalogue ของหน่วยบริการ อ่านในเบราว์เซอร์ (ไม่เก็บไฟล์) → PRODUCTCAT = 3, HOSPDRUGCODE เลือก DATEEFFECTIVE ล่าสุด (ไม่นับอนาคต) → TMTID หา Drug Group / ED ใน `ttmt_master` + อัตราเบิก `drug_group_rates` (server action `lookupDrugcat`) · ถูกต้อง = มี Drug Group |
 | `app/analysis` (+ `app/api/analysis/drug-usage`) | เมนู **วิเคราะห์รหัสยา** (ต้อง login) — ยาที่ใช้มาก แบ่ง 3 กลุ่มการเบิกจ่าย (`CLAIM_GROUPS`) + กราฟความเสียหาย (`components/UsageCharts.jsx`) + ผู้ผลิต (`getDrugUsage`, `usageByManufacturer` ใน `lib/kpi.js`, cache ในหน่วยความจำ) |
 | `app/stats` | เมนู **สรุป** (ต้อง login) — สรุปมูลค่ายาสมุนไพรระดับประเทศ + สถิติฐานข้อมูลยา |
 | `app/admin` | **ผู้ดูแลระบบ** — อัปโหลดไฟล์อ้างอิง, ดาวน์โหลดไฟล์ระบบ, อนุมัติ/ไม่อนุมัติค่าเป้าหมาย (ต้อง login · อนุมัติ = `ACCESS.approve` ผู้ดูแลขึ้นไป) |
-| `app/targets` (+ `lib/targets.js`, `components/TargetForm.jsx`, `TargetTable.jsx`) | **ค่าเป้าหมาย** ระดับเขตสุขภาพ / จังหวัด / อำเภอ / หน่วยบริการ แยกกัน (`TARGET_LEVELS` — ไม่รวมจากระดับล่าง) (ต้อง login ด้วย ThaiD, บัญชีทดสอบไม่ได้) — กรอกเป้า 3/6/12 เดือน (ยอดสะสมจาก 1 ต.ค.) → รออนุมัติที่ /admin → ค่าที่อนุมัติล่าสุดใช้คำนวณ % ในตาราง `KpiTargets` หน้า /kpi (`getAreaValues`) |
-| `app/login`, `app/api/auth/*`, `middleware.js` | **เข้าสู่ระบบด้วย ThaiD** + บัญชีทดสอบ (`GUEST_LOGIN_CODE`, `components/GuestLogin.jsx` — เข้าได้เฉพาะ `GUEST_AREAS` = สรุป/วิเคราะห์รหัสยา · `GUEST_FULL_ACCESS=on` / `THAID_FULL_ACCESS=on` = บัญชีทดสอบ / ทุกบัญชี ThaiD เข้าทุกเมนูชั่วคราว) — `lib/auth.js` (session, `ACCESS` สิทธิ์ขั้นต่ำของแต่ละส่วน, dev = `THAID_DEV_CIDS`), `lib/auth-db.js` (data/auth.db: ผู้ใช้ + ประวัติเข้าใช้) |
+| `app/targets` (+ `lib/targets.js`, `components/TargetForm.jsx`, `TargetTable.jsx`) | **ค่าเป้าหมาย** ระดับเขตสุขภาพ / จังหวัด / อำเภอ / หน่วยบริการ แยกกัน (`TARGET_LEVELS` — ไม่รวมจากระดับล่าง) (ต้อง login ด้วย ThaiD) — กรอกเป้า 3/6/12 เดือน (ยอดสะสมจาก 1 ต.ค.) → รออนุมัติที่ /admin → ค่าที่อนุมัติล่าสุดใช้คำนวณ % ในตาราง `KpiTargets` หน้า /kpi (`getAreaValues`) |
+| `app/login`, `app/api/auth/*`, `middleware.js` | **เข้าสู่ระบบด้วย ThaiD อย่างเดียว** (บัญชีทดสอบเอาออกแล้ว 2026-12-21 · `THAID_FULL_ACCESS=on` = ทุกบัญชี ThaiD เข้าทุกเมนูชั่วคราว) — `lib/auth.js` (session, `ACCESS` สิทธิ์ขั้นต่ำของแต่ละส่วน, dev = `THAID_DEV_CIDS`), `lib/auth-db.js` (data/auth.db: ผู้ใช้ + ประวัติเข้าใช้) |
 | `app/privacy`, `app/terms` (+ `components/LegalPage.jsx`, `lib/site.js`) | นโยบายความเป็นส่วนตัว / ข้อกำหนดการใช้งาน — **แก้สิ่งที่ระบบเก็บ (ข้อมูลผู้ใช้, cookie, log) ต้องแก้ /privacy ในงานเดียวกัน** |
 | `app/dev` | **ผู้พัฒนา** — รายชื่อผู้ใช้, ตั้ง role (user/admin), ประวัติเข้าใช้ (เฉพาะ dev) |
 | `app/api/v1/[[...path]]`, `app/api/mcp` | REST API / MCP — เรียกเครื่องมือชุดเดียวกันใน `lib/agent-tools.js` (MCP ใช้เฉพาะ `MCP_TOOLS` = group `drug`) |
@@ -64,7 +65,7 @@ npm run test:smoke      # ตรวจหน้าเว็บ/API/MCP ของ
 | `lib/kpi.js` | query มูลค่ายาสมุนไพร (kpi.db) — `resolveSets`, `getCompareReport`, `getCodeErrors`, `resolveSnapshots`/`getSnapshotCompare`, `getDrugUsage` + `USAGE_CATS` (4 ประเภทการใช้) → `CLAIM_GROUPS` (3 กลุ่มการเบิกจ่าย), `EXCLUDED_ZONES` |
 | `lib/agent-tools.js` | เครื่องมือ 9 ตัวสำหรับ AI (drug 6 · kpi 3) (`search_drugs`, `get_drug_by_code24`, `check_drug_list`, `kpi_report`, `kpi_find_area`, …) — **แก้ที่นี่ที่เดียว** REST/MCP ได้ผลพร้อมกัน · ทุกตัวต้องมี `group: 'drug' | 'kpi'` (kpi ไม่ออก MCP); `lib/openapi.js` สร้างเอกสารจาก schema ของเครื่องมือ |
 | `lib/scheduler.js` + `instrumentation.js` | ตั้งเวลาดึง opendata 22:00 (เฉพาะ `npm start`), retry 5 ครั้ง, ล็อก `data/fetch.lock` |
-| `scripts/smoke-test.js`, `.github/` | smoke test 24 รายการ (หน้าเว็บ, เข้าสู่ระบบ, REST, MCP), CI (GitHub Actions), PR template |
+| `scripts/smoke-test.js`, `.github/` | smoke test 25 รายการ (หน้าเว็บ, เข้าสู่ระบบ, REST, MCP), CI (GitHub Actions), PR template |
 | `lib/nav.js`, `components/SiteNav.jsx` | เมนูหลัก (ไฮไลต์เมนูที่เปิดอยู่) + เมนูที่ต้อง login · จอเล็กกว่า `xl` (1280px) ยุบเป็นปุ่มแฮมเบอร์เกอร์ |
 | `scripts/import.js` + `schema.sql` | สร้าง herb.db; `scripts/kpi-lib.js` + `import-kpi.js` สร้าง kpi.db; `scripts/reference-files.js` ไฟล์อ้างอิง (`publicfiles/<ชื่อไฟล์>/` เก็บทุกรุ่น ใช้รุ่นใหม่สุด) + ตรวจรูปแบบไฟล์ที่อัปโหลด |
 
@@ -97,7 +98,7 @@ npm run test:smoke      # ตรวจหน้าเว็บ/API/MCP ของ
 ## สิ่งที่ห้าม / ต้องระวัง
 
 - ห้าม commit `.env`, `data/*.db`, `logs/`, `publicfiles/opendata-*/*.xlsx` ที่ยังไม่อยู่ใน git (อยู่ใน `.gitignore` แล้ว) และห้ามใส่รหัสผ่าน/API key ลงในโค้ดหรือเอกสาร
-- ค่าลับอยู่ใน `.env`: `THAID_CLIENT_ID`, `THAID_CLIENT_SECRET`, `THAID_DEV_CIDS`, `GUEST_LOGIN_CODE` (repo เป็น public — ห้ามเขียนรหัสบัญชีทดสอบในโค้ด/เอกสาร) — ถามเจ้าของโปรเจกต์ ส่งกันทางช่องทางส่วนตัว ห้ามโพสต์ใน issue/PR/แชทกลุ่ม · เครื่องทีมไม่มีค่าเหล่านี้ก็พัฒนาได้ (แค่เข้าสู่ระบบไม่ได้)
+- ค่าลับอยู่ใน `.env`: `THAID_CLIENT_ID`, `THAID_CLIENT_SECRET`, `THAID_DEV_CIDS` (repo เป็น public — ห้ามเขียนค่าเหล่านี้ในโค้ด/เอกสาร) — ถามเจ้าของโปรเจกต์ ส่งกันทางช่องทางส่วนตัว ห้ามโพสต์ใน issue/PR/แชทกลุ่ม · เครื่องทีมไม่มีค่าเหล่านี้ก็พัฒนาได้ (แค่เข้าสู่ระบบไม่ได้)
 - ห้ามเก็บเลขบัตรประชาชนเต็มลงฐานข้อมูลหรือ log — `data/auth.db` เก็บ sha256 + เลขที่ปิดบางส่วนเท่านั้น
 - PowerShell 5.1 `Set-Content -Encoding utf8` ใส่ BOM หน้าไฟล์ — ใช้เครื่องมือแก้ไฟล์ของ Claude หรือ Bash แทน
 - ไฟล์ใช้ LF (`.gitattributes`) — คำเตือน CRLF ตอน `git add` บน Windows เป็นเรื่องปกติ
