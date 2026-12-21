@@ -99,8 +99,9 @@ function YearCompare({ compare, action }) {
   );
 }
 
-// ปุ่มดึงรายงาน ณ ปัจจุบัน (ต้อง login) → ตรวจว่ามีคนดึงอยู่ไหม → ยืนยัน → ตกลง
-function FetchNow({ canFetch, fetching, checkAction, fetchAction }) {
+// ปุ่มดึงรายงาน ณ ปัจจุบัน (เฉพาะผู้ดูแลขึ้นไป) → ตรวจว่ามีคนดึงอยู่ไหม → ยืนยัน → ตกลง
+// ยังไม่ login = ลิงก์เข้าสู่ระบบ · login แล้วแต่เป็นผู้ใช้ทั่วไป = ปุ่มกดไม่ได้ + บอกว่าเฉพาะผู้ดูแล
+function FetchNow({ canFetch, loggedIn, fetching, checkAction, fetchAction }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(null);
@@ -145,10 +146,17 @@ function FetchNow({ canFetch, fetching, checkAction, fetchAction }) {
             ยกเลิก
           </button>
         </form>
-      ) : !canFetch && !running ? (
+      ) : !canFetch && !running && !loggedIn ? (
         <Link href="/login?next=%2Fkpi" className="btn-primary text-center text-sm">
           เข้าสู่ระบบเพื่อดึงรายงาน
         </Link>
+      ) : !canFetch && !running ? (
+        <>
+          <button type="button" disabled className="btn-primary cursor-not-allowed text-sm opacity-50">
+            ดึงรายงาน ณ ปัจจุบัน
+          </button>
+          <span className="text-xs text-gray-500">เฉพาะผู้ดูแลระบบ — ข้อมูลอัปเดตอัตโนมัติทุกวัน 22:00</span>
+        </>
       ) : (
         <button
           type="button"
@@ -177,7 +185,7 @@ function FetchNow({ canFetch, fetching, checkAction, fetchAction }) {
   );
 }
 
-export default function KpiDataBar({ compare, compareAction, years, fetching, roundText, selectAction, canFetch, checkAction, fetchAction }) {
+export default function KpiDataBar({ compare, compareAction, years, fetching, roundText, selectAction, canFetch, loggedIn, checkAction, fetchAction }) {
   return (
     <div className="card mb-6 p-5">
       {compare.all.length > 2 && (
@@ -189,7 +197,7 @@ export default function KpiDataBar({ compare, compareAction, years, fetching, ro
             <YearSelect key={`${y.year}:${y.choice}`} y={y} action={selectAction} />
           ))}
         </div>
-        <FetchNow canFetch={canFetch} fetching={fetching} checkAction={checkAction} fetchAction={fetchAction} />
+        <FetchNow canFetch={canFetch} loggedIn={loggedIn} fetching={fetching} checkAction={checkAction} fetchAction={fetchAction} />
       </div>
       {roundText && <div className="mt-3 text-xs text-gray-500">{roundText}</div>}
     </div>

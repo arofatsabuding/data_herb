@@ -35,7 +35,7 @@ import {
 } from '@/lib/kpi';
 import { MAX_RETRIES, cronEnabled, ensureImported, fetchInProgress } from '@/lib/scheduler';
 import kpiLib from '@/scripts/kpi-lib';
-import { userFor } from '@/lib/auth';
+import { allowed, currentUser } from '@/lib/auth';
 import { TARGET_LEVELS, TARGET_PERIODS, approvedTargets, currentPeriod } from '@/lib/targets';
 import { checkFetch, fetchNow, selectFile, selectYears } from './actions';
 
@@ -133,6 +133,7 @@ function EmptyState() {
 export default async function KpiPage({ searchParams }) {
   if (!kpiAvailable()) return <EmptyState />;
   const sp = await searchParams;
+  const viewer = await currentUser();
   // ไฟล์ของแต่ละปีตามที่ผู้ใช้คนนี้เลือกไว้ (cookie) — ค่าเริ่มต้น = ไฟล์ล่าสุด
   const store = await cookies();
   const prefs = parsePrefs(store.get(PREF_COOKIE)?.value);
@@ -227,7 +228,8 @@ export default async function KpiPage({ searchParams }) {
           fetching={fetchInProgress()}
           roundText={roundText()}
           selectAction={selectFile}
-          canFetch={Boolean(await userFor('fetch'))}
+          canFetch={allowed(viewer, 'fetch')}
+          loggedIn={Boolean(viewer)}
           checkAction={checkFetch}
           fetchAction={fetchNow}
         />
