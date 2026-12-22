@@ -82,8 +82,6 @@ export default function DrugcatKpiCompare({ rows }) {
         // ตรงกัน = รหัส 24 หลักในรายงาน · มีเฉพาะใน DrugCat = รหัส 24 หลักในระบบที่ใช้ TTMTID นี้
         codes: hits ? hits.map((d) => d.code24) : r.CODE24 ? r.CODE24.split(', ') : [],
         kpiName: hits ? [...new Set(hits.map((d) => d.drug_name).filter(Boolean))].join(' / ') : '',
-        vs_uc: hits ? hits.reduce((t, d) => t + d.vs_uc, 0) : null,
-        kpi_value: hits ? hits.reduce((t, d) => t + d.kpi_value, 0) : null,
         reason: hits ? '' : r.TMTID ? 'TMTID ไม่พบในรายงาน' : 'ไม่มี TMTID',
       };
     });
@@ -98,8 +96,6 @@ export default function DrugcatKpiCompare({ rows }) {
         catReport: '',
         codes: [d.code24 || d.didstd].filter(Boolean),
         kpiName: d.drug_name,
-        vs_uc: d.vs_uc,
-        kpi_value: d.kpi_value,
         reason: kpiNote(d),
       });
     });
@@ -111,7 +107,6 @@ export default function DrugcatKpiCompare({ rows }) {
   }, [data, rows]);
 
   const list = cmp ? cmp.list.filter((r) => tab === 'all' || r.status === tab) : [];
-  const sum = (f) => list.reduce((t, r) => t + Number(r[f] || 0), 0);
   const choose = (k) => {
     setTab(k);
     setLimit(PAGE);
@@ -121,11 +116,11 @@ export default function DrugcatKpiCompare({ rows }) {
     {
       name: 'เทียบ DrugCat กับมูลค่ายา',
       rows: [
-        ['#', 'HOSPDRUGCODE', 'TMTID', 'ชื่อยา (DrugCat)', 'ผลตรวจ DrugCat', 'รหัส 24 หลัก', 'ชื่อยาในรายงาน', 'ครั้ง UC', 'มูลค่ายา (บาท)', 'หมายเหตุ', 'รายละเอียด'],
+        ['#', 'HOSPDRUGCODE', 'TMTID', 'ชื่อยา (DrugCat)', 'ผลตรวจ DrugCat', 'รหัส 24 หลัก', 'ชื่อยาในรายงาน', 'หมายเหตุ', 'รายละเอียด'],
         ...list.map((r, i) => [
-          i + 1, r.hospcode, r.tmtid, r.catName, r.catReport, r.codes.join(', '), r.kpiName, r.vs_uc, r.kpi_value, TABS[r.status].label, r.reason,
+          i + 1, r.hospcode, r.tmtid, r.catName, r.catReport, r.codes.join(', '), r.kpiName, TABS[r.status].label, r.reason,
         ]),
-        ['รวม', `${list.length} รายการ`, '', '', '', '', '', sum('vs_uc'), sum('kpi_value'), '', ''],
+        ['รวม', `${list.length} รายการ`, '', '', '', '', '', footNote(list), ''],
       ],
     },
   ];
@@ -202,7 +197,7 @@ export default function DrugcatKpiCompare({ rows }) {
           </div>
 
           <div className="card max-h-[40rem] overflow-auto">
-            <table className="w-full min-w-[68rem] text-sm">
+            <table className="w-full min-w-[60rem] text-sm">
               <thead className="sticky top-0 z-10 bg-gradient-to-r from-emerald-600 to-teal-600 text-left text-white">
                 <tr>
                   <th className={`w-10 text-center ${TH}`}>#</th>
@@ -210,8 +205,6 @@ export default function DrugcatKpiCompare({ rows }) {
                   <th className={`min-w-[12rem] ${TH}`}>ชื่อยา (DrugCat)</th>
                   <th className={`w-52 ${TH}`}>รหัส 24 หลัก</th>
                   <th className={`min-w-[12rem] ${TH}`}>ชื่อยาในรายงาน</th>
-                  <th className={`w-24 text-right ${TH}`}>ครั้ง UC</th>
-                  <th className={`w-32 whitespace-nowrap text-right ${TH}`}>มูลค่ายา (บาท)</th>
                   <th className={`w-48 ${TH}`}>หมายเหตุ</th>
                 </tr>
               </thead>
@@ -228,8 +221,6 @@ export default function DrugcatKpiCompare({ rows }) {
                       <Code24List codes={r.codes} />
                     </td>
                     <td className={`${TD} text-gray-700`}>{r.kpiName || <span className="text-gray-300">-</span>}</td>
-                    <td className={`${TD} text-right tabular-nums`}>{r.vs_uc == null ? <span className="text-gray-300">-</span> : n(r.vs_uc)}</td>
-                    <td className={`${TD} text-right tabular-nums`}>{r.kpi_value == null ? <span className="text-gray-300">-</span> : n(r.kpi_value)}</td>
                     <td className={TD}>
                       <span className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold ${BADGE[TABS[r.status].tone]}`}>
                         {TABS[r.status].label}
@@ -240,7 +231,7 @@ export default function DrugcatKpiCompare({ rows }) {
                 ))}
                 {!list.length && (
                   <tr>
-                    <td colSpan={8} className="px-3 py-8 text-center text-gray-500">
+                    <td colSpan={6} className="px-3 py-8 text-center text-gray-500">
                       ไม่มีรายการ
                     </td>
                   </tr>
@@ -248,12 +239,9 @@ export default function DrugcatKpiCompare({ rows }) {
               </tbody>
               <tfoot className="sticky bottom-0 border-t-2 border-emerald-200 bg-emerald-50 font-semibold text-emerald-900">
                 <tr>
-                  <td colSpan={5} className={TD}>
-                    รวม {n(list.length)} รายการ
+                  <td colSpan={6} className={TD}>
+                    รวม {n(list.length)} รายการ · {footNote(list)}
                   </td>
-                  <td className={`${TD} text-right tabular-nums`}>{n(sum('vs_uc'))}</td>
-                  <td className={`${TD} text-right tabular-nums`}>{n(sum('kpi_value'))}</td>
-                  <td />
                 </tr>
               </tfoot>
             </table>
@@ -269,6 +257,15 @@ export default function DrugcatKpiCompare({ rows }) {
       )}
     </section>
   );
+}
+
+// แถวรวม: จำนวนแต่ละหมายเหตุ (เฉพาะที่มีในรายการที่แสดง)
+function footNote(list) {
+  return Object.entries(TABS)
+    .map(([k, t]) => [t.label, list.filter((r) => r.status === k).length])
+    .filter(([, c]) => c > 0)
+    .map(([label, c]) => `${label} ${c.toLocaleString('th-TH')}`)
+    .join(' · ');
 }
 
 // เหตุผลที่รหัสในรายงานจับคู่กับ DrugCat ไม่ได้
