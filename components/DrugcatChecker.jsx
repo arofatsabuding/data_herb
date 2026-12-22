@@ -2,13 +2,15 @@
 
 import { useMemo, useState } from 'react';
 import { lookupDrugcat } from '@/app/drugcat/actions';
+import DrugcatKpiCompare from './DrugcatKpiCompare';
 import ExcelButton from './ExcelButton';
 
 // ตรวจ Drug Catalogue ของหน่วยบริการ: อ่าน Excel ในเบราว์เซอร์ → เฉพาะ PRODUCTCAT = 3 (ยาสมุนไพร)
 // → HOSPDRUGCODE เดียวกันเก็บแถวที่ DATEEFFECTIVE ล่าสุด (ไม่นับวันที่ในอนาคต) → ส่ง TMTID ไปหา Drug Group / ED ใน TTMT Master
-// + อัตราเบิกต่อ course ของ Drug Group (บาท หรือ point)
+// + อัตราเบิกต่อ course ของ Drug Group (บาท หรือ point) + รหัส 24 หลักในระบบที่ใช้ TTMTID เดียวกัน
 const COLUMNS = [
   { key: 'HOSPDRUGCODE', label: 'HOSPDRUGCODE' },
+  { key: 'CODE24', label: 'รหัส 24 หลัก (ระบบ)' },
   { key: 'TMTID', label: 'TMTID' },
   { key: 'GENERICNAME', label: 'GENERICNAME' },
   { key: 'TRADENAME', label: 'TRADENAME' },
@@ -143,7 +145,7 @@ export default function DrugcatChecker() {
 
       const found = {};
       for (let i = 0; i < tmts.length; i += BATCH) {
-        setBusy(`กำลังหา Drug Group / ED จาก TTMT Master (${Math.min(i + BATCH, tmts.length).toLocaleString('th-TH')} / ${tmts.length.toLocaleString('th-TH')} TMTID)…`);
+        setBusy(`กำลังหา Drug Group / ED / รหัส 24 หลัก (${Math.min(i + BATCH, tmts.length).toLocaleString('th-TH')} / ${tmts.length.toLocaleString('th-TH')} TMTID)…`);
         setProgress(Math.round((i / tmts.length) * 100));
         const res = await lookupDrugcat(tmts.slice(i, i + BATCH));
         if (res.error) throw new Error(res.error);
@@ -158,6 +160,7 @@ export default function DrugcatChecker() {
         const group = m?.drug_group || '';
         return {
           HOSPDRUGCODE: text(r.HOSPDRUGCODE),
+          CODE24: (m?.code24 || []).join(', '),
           TMTID: valid ? tmt : '',
           GENERICNAME: text(r.GENERICNAME),
           TRADENAME: text(r.TRADENAME),
@@ -250,7 +253,8 @@ export default function DrugcatChecker() {
         <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-gray-500">
           <li>ใช้เฉพาะแถว PRODUCTCAT = 3 (ยาสมุนไพร) · HOSPDRUGCODE ซ้ำ เลือกแถวที่ DATEEFFECTIVE ล่าสุด (ไม่นับวันที่ในอนาคต)</li>
           <li>ผลตรวจ &quot;ถูกต้อง&quot; = TMTID มี Drug Group ใน TTMT Master (เบิกได้ตามอัตราของกลุ่ม)</li>
-          <li>ไฟล์อ่านในเบราว์เซอร์ของท่าน ไม่ถูกอัปโหลดหรือบันทึกในระบบ — ส่งไปตรวจเฉพาะเลข TMTID</li>
+          <li>รหัส 24 หลัก (ระบบ) = รหัสยาแผนไทยในไฟล์รหัส 24 หลักที่ใช้ TTMTID เดียวกัน (1 TTMTID อาจมีหลายรหัส)</li>
+          <li>ไฟล์อ่านในเบราว์เซอร์ของท่าน ไม่ถูกอัปโหลดหรือบันทึกในระบบ — ส่งไปตรวจเฉพาะเลข TMTID (และรหัสหน่วยบริการเมื่อเทียบกับรายงานมูลค่ายา)</li>
         </ul>
         {busy && (
           <div className="mt-4 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800" role="status">
@@ -334,11 +338,12 @@ export default function DrugcatChecker() {
           </div>
 
           <div className="card max-h-[44rem] overflow-auto">
-            <table className="w-full min-w-[64rem] text-sm">
+            <table className="w-full min-w-[74rem] text-sm">
               <thead className="sticky top-0 z-10 bg-gradient-to-r from-emerald-600 to-teal-600 text-left text-white">
                 <tr>
                   <th className="w-10 px-3 py-2.5 text-center font-semibold">#</th>
-                  <th className="w-36 px-3 py-2.5 font-semibold">รหัสยา รพ. / TMTID</th>
+                  <th className="w-36 whitespace-nowrap px-3 py-2.5 font-semibold">รหัสยา รพ. / TMTID</th>
+                  <th className="w-52 px-3 py-2.5 font-semibold">รหัส 24 หลัก (ระบบ)</th>
                   <th className="min-w-[16rem] px-3 py-2.5 font-semibold">ชื่อยา</th>
                   <th className="min-w-[11rem] px-3 py-2.5 font-semibold">ผู้ผลิต</th>
                   <th className="w-28 whitespace-nowrap px-3 py-2.5 font-semibold">วันที่มีผล</th>
@@ -355,6 +360,17 @@ export default function DrugcatChecker() {
                     <td className="px-3 py-2.5">
                       <div className="mono font-semibold text-emerald-700">{r.HOSPDRUGCODE}</div>
                       <div className="text-xs text-gray-500">{r.TMTID ? <span className="mono">{r.TMTID}</span> : <span className="text-rose-500">ไม่มี TMTID</span>}</div>
+                    </td>
+                    <td className="px-3 py-2.5">
+                      {r.CODE24 ? (
+                        r.CODE24.split(', ').map((c) => (
+                          <div key={c} className="mono whitespace-nowrap text-xs text-gray-700">
+                            {c}
+                          </div>
+                        ))
+                      ) : (
+                        <span className="text-xs text-gray-400">{r.TMTID ? 'ไม่พบรหัส 24 หลัก' : '-'}</span>
+                      )}
                     </td>
                     <td className="px-3 py-2.5">
                       <div className="font-medium text-gray-800">{r.GENERICNAME || '-'}</div>
@@ -389,7 +405,7 @@ export default function DrugcatChecker() {
                 ))}
                 {!shown.length && (
                   <tr>
-                    <td colSpan={9} className="px-3 py-8 text-center text-gray-500">
+                    <td colSpan={10} className="px-3 py-8 text-center text-gray-500">
                       ไม่พบรายการตามเงื่อนไข
                     </td>
                   </tr>
@@ -397,7 +413,7 @@ export default function DrugcatChecker() {
               </tbody>
               <tfoot className="sticky bottom-0 border-t-2 border-emerald-200 bg-emerald-50 font-semibold text-emerald-900">
                 <tr>
-                  <td colSpan={9} className="px-3 py-2.5">
+                  <td colSpan={10} className="px-3 py-2.5">
                     รวม {n(shown.length)} รายการ · {OK} {n(shown.filter((r) => r.REPORT === OK).length)} · {FAIL}{' '}
                     {n(shown.filter((r) => r.REPORT === FAIL).length)}
                   </td>
@@ -412,6 +428,7 @@ export default function DrugcatChecker() {
               </button>
             </div>
           )}
+          <DrugcatKpiCompare key={info.name + rows.length} rows={rows} />
         </>
       )}
 
