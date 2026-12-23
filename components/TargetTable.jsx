@@ -42,7 +42,7 @@ export default function TargetTable({ id, title, rows, sheet, filename, actions,
         <p className="px-6 py-6 text-sm text-gray-500">{empty}</p>
       ) : (
         <div className="max-h-[36rem] overflow-auto">
-          <table id={id} className="w-full min-w-[60rem] text-sm">
+          <table id={id} className="w-full min-w-[66rem] text-sm">
             <thead className="sticky top-0 z-10 bg-gradient-to-r from-emerald-50 to-teal-50 text-left text-emerald-900">
               <tr>
                 <th rowSpan={2} className={`${TH} w-32`}>ส่งเมื่อ</th>
@@ -89,7 +89,7 @@ export default function TargetTable({ id, title, rows, sheet, filename, actions,
                   <td className={HIDE}>{t.area_name || '-'}</td>
                   {TARGET_PERIODS.map((p) => (
                     <td key={p.key} className={`${TD} whitespace-nowrap text-right tabular-nums`}>
-                      {num(t[p.key])}
+                      {t[p.key] == null ? <span className="text-gray-300">-</span> : num(t[p.key])}
                     </td>
                   ))}
                   <td className={`${TD} break-words`}>{t.submitted_name || '-'}</td>

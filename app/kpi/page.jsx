@@ -322,6 +322,8 @@ export default async function KpiPage({ searchParams }) {
               </div>
             )}
 
+            {q.view === 'country' && <ProvinceRank report={report} q={q} years={years} />}
+
             {snap && <SnapshotCompare snap={snap} data={snapData} q={q} />}
 
             {/* ต่อจากการเปรียบเทียบ 2 ช่วงเวลา: เทียบ 2 ปีแบบค่าเฉลี่ย */}
@@ -505,6 +507,107 @@ function ChildrenTable({ report, q, years }) {
                   <Change prev={total(a).kpi_value} cur={total(b).kpi_value} />
                 </td>
               ))}
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+// ระดับประเทศ: เรียงจังหวัดจากมูลค่ายาสมุนไพรปีล่าสุดมากไปน้อย (ใต้ตารางแยกตามเขตสุขภาพ)
+function ProvinceRank({ report, q, years }) {
+  const curYear = years[years.length - 1];
+  const pairs = yearPairs(years);
+  const val = (c, y) => c.byYear[y]?.kpi_value || 0;
+  const newestFirst = [...years].reverse();
+  const rows = [...report.provinces].sort((a, b) => {
+    for (const y of newestFirst) if (val(b, y) !== val(a, y)) return val(b, y) - val(a, y);
+    return String(a.name).localeCompare(String(b.name), 'th');
+  });
+  if (!rows.length) return null;
+  const max = Math.max(...rows.flatMap((c) => years.map((y) => val(c, y))), 0);
+  const total = (y) => report.totals[y] || {};
+  const share = (v) => (total(curYear).kpi_value ? (v / total(curYear).kpi_value) * 100 : null);
+  return (
+    <section className="card mt-6 overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-6 py-4">
+        <div>
+          <h2 className="text-lg font-bold text-gray-800">เรียงจังหวัดตามมูลค่ายาสมุนไพร ({num(rows.length)} จังหวัด)</h2>
+          <p className="text-xs text-gray-500">เรียงจากมูลค่าปี {curYear} มากที่สุดไปน้อยที่สุด · สัดส่วน = มูลค่าของจังหวัด ÷ มูลค่าทั้งประเทศ ปี {curYear}</p>
+        </div>
+        <ExcelButton tables={[{ id: 'kpi-provinces', name: 'เรียงจังหวัด' }]} filename={kpiFile(q, 'provinces')} />
+      </div>
+      <div className="max-h-[40rem] overflow-auto">
+        <table id="kpi-provinces" className="w-full min-w-[52rem] text-sm">
+          <thead className="sticky top-0 z-10 bg-gradient-to-r from-emerald-50 to-teal-50 text-left text-emerald-900">
+            <tr>
+              <th className="w-16 px-4 py-3 font-semibold">อันดับ</th>
+              <th className="min-w-[12rem] px-4 py-3 font-semibold">จังหวัด</th>
+              <th className="w-28 whitespace-nowrap px-4 py-3 font-semibold">เขตสุขภาพ</th>
+              {years.map((y) => (
+                <th key={y} className={`whitespace-nowrap px-4 py-3 text-right font-semibold ${y === curYear ? 'min-w-44' : ''}`}>
+                  ปี {y} (บาท)
+                </th>
+              ))}
+              {pairs.map((p) => (
+                <th key={p.join()} className="whitespace-nowrap px-4 py-3 text-right font-semibold">
+                  {changeLabel(pairs, p)}
+                </th>
+              ))}
+              <th className="whitespace-nowrap px-4 py-3 text-right font-semibold">สัดส่วน ปี {curYear}</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-gray-100">
+            {rows.map((c, i) => {
+              const href = childHref(q, 'province', c.key);
+              const sh = share(val(c, curYear));
+              return (
+                <tr key={c.key || '-'} className="hover:bg-emerald-50/50">
+                  <td className={`px-4 py-3 font-semibold ${i < 3 ? 'text-amber-600' : 'text-gray-400'}`}>{i + 1}</td>
+                  <td className="px-4 py-3">
+                    {href ? (
+                      <Link href={href} className="font-semibold text-gray-800 hover:text-emerald-600">
+                        {c.name || 'ไม่ระบุ'}
+                      </Link>
+                    ) : (
+                      <span className="font-semibold text-gray-500">{c.name || 'ไม่ระบุ'}</span>
+                    )}
+                    <div className="text-xs text-gray-500">{num(newestFirst.map((y) => c.byYear[y]?.hosp_count).find((n) => n != null))} หน่วยบริการ</div>
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 text-gray-600">{c.zone ? `เขต ${Number(c.zone)}` : '-'}</td>
+                  {years.map((y) => (
+                    <td key={y} className="px-4 py-3 text-right">
+                      <div className={y === curYear ? 'font-semibold text-gray-800' : 'text-gray-600'}>{num(val(c, y))}</div>
+                      <ShareBar value={val(c, y)} max={max} tone={y === curYear ? 'emerald' : 'gray'} />
+                    </td>
+                  ))}
+                  {pairs.map(([a, b]) => (
+                    <td key={`${a}-${b}`} className="px-4 py-3 text-right">
+                      <Change prev={val(c, a)} cur={val(c, b)} />
+                    </td>
+                  ))}
+                  <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-gray-700">{sh == null ? '-' : `${sh.toFixed(2)}%`}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+          <tfoot className="sticky bottom-0 border-t-2 border-emerald-200 bg-emerald-50 font-bold text-gray-800">
+            <tr>
+              <td className="px-4 py-3" colSpan={3}>
+                รวมทั้งประเทศ ({num(rows.length)} จังหวัด)
+              </td>
+              {years.map((y) => (
+                <td key={y} className={`whitespace-nowrap px-4 py-3 text-right ${y === curYear ? 'text-emerald-700' : ''}`}>
+                  {num(total(y).kpi_value)}
+                </td>
+              ))}
+              {pairs.map(([a, b]) => (
+                <td key={`${a}-${b}`} className="px-4 py-3 text-right">
+                  <Change prev={total(a).kpi_value} cur={total(b).kpi_value} />
+                </td>
+              ))}
+              <td className="whitespace-nowrap px-4 py-3 text-right">{total(curYear).kpi_value ? '100.00%' : '-'}</td>
             </tr>
           </tfoot>
         </table>
@@ -1050,7 +1153,7 @@ const TARGET_VIEW_LEVELS = {
   hosp: ['hosp'],
 };
 
-// ผลงานปีล่าสุดเทียบค่าเป้าหมาย (รอบ 3 / 6 / 12 เดือน) แยกตารางตามระดับ: เขตสุขภาพ / จังหวัด / อำเภอ / หน่วยบริการ
+// ผลงานปีล่าสุดเทียบค่าเป้าหมาย (รอบ 3 / 6 / 9 / 12 เดือน) แยกตารางตามระดับ: เขตสุขภาพ / จังหวัด / อำเภอ / หน่วยบริการ
 // แต่ละพื้นที่มีค่าเป้าหมายของตัวเอง (ไม่ได้รวมจากระดับล่าง) — แสดงเฉพาะพื้นที่ที่มีค่าเป้าหมายที่อนุมัติแล้ว
 function KpiTargets({ q, sets }) {
   const curSet = sets[sets.length - 1];
@@ -1106,6 +1209,8 @@ function TargetLevelTable({ level, rows, q, cy, now }) {
   const L = TARGET_LEVELS[level];
   const pct = (v, t) => (Number(t) > 0 ? (v / t) * 100 : null);
   const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
+  // ผลรวมเป้าหมายของรอบที่บางพื้นที่ยังไม่ได้กำหนด (เช่น รอบ 9 เดือนของค่าที่อนุมัติก่อนมีรอบนี้) → "-" ไม่คิด %
+  const sumTarget = (k) => (rows.some((r) => r[k] == null) ? null : sum(k));
   const head = 'whitespace-nowrap px-4 py-3 text-right font-semibold';
   const hl = (k) => (k === now ? 'bg-amber-50/60' : '');
   const cells = (r, cls = 'px-4 py-2') => (
@@ -1115,7 +1220,7 @@ function TargetLevelTable({ level, rows, q, cy, now }) {
         const v = pct(r.value, r[p.key]);
         return [
           <td key={p.key} className={`${cls} whitespace-nowrap border-l border-gray-100 text-right tabular-nums ${hl(p.key)}`}>
-            {num(r[p.key])}
+            {r[p.key] == null ? '-' : num(r[p.key])}
           </td>,
           <td key={`${p.key}-pct`} className={`${cls} whitespace-nowrap text-right tabular-nums ${hl(p.key)}`}>
             {v === null ? '-' : <span className={v >= 100 ? 'font-semibold text-emerald-700' : 'text-gray-700'}>{v.toFixed(2)}%</span>}
@@ -1130,7 +1235,7 @@ function TargetLevelTable({ level, rows, q, cy, now }) {
         ระดับ{L.label} ({num(rows.length)} {{ hosp: 'แห่ง', zone: 'เขต', province: 'จังหวัด', district: 'อำเภอ' }[level]})
       </h3>
       <div className="max-h-[32rem] overflow-auto">
-        <table id={`kpi-targets-${level}`} className="w-full min-w-[56rem] text-sm">
+        <table id={`kpi-targets-${level}`} className="w-full min-w-[66rem] text-sm">
           <thead className="sticky top-0 bg-emerald-50 text-left text-gray-700">
             <tr>
               <th rowSpan={2} className="w-12 px-4 py-2 align-bottom font-semibold">#</th>
@@ -1182,7 +1287,7 @@ function TargetLevelTable({ level, rows, q, cy, now }) {
               <td className="px-4 py-3" colSpan={2}>
                 รวม ({num(rows.length)} {L.label})
               </td>
-              {cells({ value: sum('value'), ...Object.fromEntries(TARGET_PERIODS.map((p) => [p.key, sum(p.key)])) }, 'px-4 py-3')}
+              {cells({ value: sum('value'), ...Object.fromEntries(TARGET_PERIODS.map((p) => [p.key, sumTarget(p.key)])) }, 'px-4 py-3')}
             </tr>
           </tfoot>
         </table>
