@@ -315,14 +315,19 @@ export default async function KpiPage({ searchParams }) {
 
             {q.view === 'hosp' ? (
               <HospDrugs drugs={report.children.filter((d) => d.in24)} q={q} years={years} />
+            ) : q.view === 'country_province' ? (
+              <>
+                <ProvinceRank report={report} q={q} years={years} />
+                <div className="mt-6">
+                  <TopGroups items={report.topGroups} q={q} years={years} />
+                </div>
+              </>
             ) : (
               <div className="grid gap-6 lg:grid-cols-3">
                 <ChildrenTable report={report} q={q} years={years} />
                 <TopGroups items={report.topGroups} q={q} years={years} />
               </div>
             )}
-
-            {q.view === 'country' && <ProvinceRank report={report} q={q} years={years} />}
 
             {snap && <SnapshotCompare snap={snap} data={snapData} q={q} />}
 
@@ -336,6 +341,7 @@ export default async function KpiPage({ searchParams }) {
               years={years}
               childLabel={VIEWS[q.view].childLabel}
               childHref={(key) => childHref(q, VIEWS[q.view].child, key)}
+              detailQuery={q}
               filename={kpiFile(q, 'code_errors')}
             />
 
@@ -515,13 +521,13 @@ function ChildrenTable({ report, q, years }) {
   );
 }
 
-// ระดับประเทศ: เรียงจังหวัดจากมูลค่ายาสมุนไพรปีล่าสุดมากไปน้อย (ใต้ตารางแยกตามเขตสุขภาพ)
+// ภาพรวมประเทศ (จังหวัด): เรียงจังหวัดจากมูลค่ายาสมุนไพรปีล่าสุดมากไปน้อย พร้อมเขตสุขภาพและสัดส่วนของประเทศ
 function ProvinceRank({ report, q, years }) {
   const curYear = years[years.length - 1];
   const pairs = yearPairs(years);
   const val = (c, y) => c.byYear[y]?.kpi_value || 0;
   const newestFirst = [...years].reverse();
-  const rows = [...report.provinces].sort((a, b) => {
+  const rows = [...report.children].sort((a, b) => {
     for (const y of newestFirst) if (val(b, y) !== val(a, y)) return val(b, y) - val(a, y);
     return String(a.name).localeCompare(String(b.name), 'th');
   });
@@ -530,10 +536,10 @@ function ProvinceRank({ report, q, years }) {
   const total = (y) => report.totals[y] || {};
   const share = (v) => (total(curYear).kpi_value ? (v / total(curYear).kpi_value) * 100 : null);
   return (
-    <section className="card mt-6 overflow-hidden">
+    <section className="card overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-6 py-4">
         <div>
-          <h2 className="text-lg font-bold text-gray-800">เรียงจังหวัดตามมูลค่ายาสมุนไพร ({num(rows.length)} จังหวัด)</h2>
+          <h2 className="text-lg font-bold text-gray-800">แยกตามจังหวัด — เรียงตามมูลค่ายาสมุนไพร ({num(rows.length)} จังหวัด)</h2>
           <p className="text-xs text-gray-500">เรียงจากมูลค่าปี {curYear} มากที่สุดไปน้อยที่สุด · สัดส่วน = มูลค่าของจังหวัด ÷ มูลค่าทั้งประเทศ ปี {curYear}</p>
         </div>
         <ExcelButton tables={[{ id: 'kpi-provinces', name: 'เรียงจังหวัด' }]} filename={kpiFile(q, 'provinces')} />
@@ -1146,7 +1152,8 @@ function KpiPace({ report, q, sets }) {
 // ประเทศ = ทุกเขต + ทุกจังหวัด · เขต = เขตนั้น + จังหวัดในเขต · จังหวัด = จังหวัดนั้น + อำเภอในจังหวัด
 // อำเภอ = อำเภอนั้น + หน่วยบริการในอำเภอ · หน่วยบริการ = หน่วยบริการนั้น
 const TARGET_VIEW_LEVELS = {
-  country: ['zone', 'province'],
+  country: ['zone'],
+  country_province: ['province'],
   zone: ['zone', 'province'],
   province: ['province', 'district'],
   district: ['district', 'hosp'],

@@ -8,7 +8,8 @@ const VIEW_BUTTONS = [
   { value: 'district', label: 'อำเภอ' },
   { value: 'province', label: 'จังหวัด' },
   { value: 'zone', label: 'เขตสุขภาพ' },
-  { value: 'country', label: 'ประเทศ' },
+  { value: 'country', label: 'ประเทศ (เขตสุขภาพ)' },
+  { value: 'country_province', label: 'ประเทศ (จังหวัด)' },
 ];
 
 // ฟอร์มเลือกรูปแบบการแสดงผล — ส่งค่าเป็น GET ไปที่ /kpi

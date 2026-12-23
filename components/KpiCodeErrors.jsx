@@ -1,5 +1,6 @@
 // อัตรารหัสยาที่ผิดพลาด (รหัสที่ส่งมาไม่พบในไฟล์รหัสยาแผนไทย 24 หลัก) — ใช้ในหน้า /kpi และ /stats
 import Link from 'next/link';
+import CodeErrorRow from '@/components/CodeErrorDetail';
 import ExcelButton from '@/components/ExcelButton';
 import { rate, yearPairs } from '@/lib/kpi';
 
@@ -36,12 +37,15 @@ const MEASURES = [
   { label: 'รายการยา (หน่วยบริการ × รหัสยา)', total: 'rows', bad: 'bad_rows', unit: 'รายการ' },
 ];
 
-export default function KpiCodeErrors({ data, years, childLabel, childHref, filename = 'code_errors', title = 'อัตรารหัสยาที่ผิดพลาด' }) {
+// detailQuery = พื้นที่ที่เลือก (q ของหน้า /kpi) — ใส่มาแล้วกดตรงไหนของแถวก็ได้ จะเปิดหน้าต่างแสดงรหัสที่ผิดแยกตามหน่วยบริการ (ไม่ลิงก์ไปหน้าพื้นที่)
+// ไม่ใส่ = ชื่อแถวเป็นลิงก์ไปหน้าพื้นที่ (childHref)
+export default function KpiCodeErrors({ data, years, childLabel, childHref, detailQuery, filename = 'code_errors', title = 'อัตรารหัสยาที่ผิดพลาด' }) {
   const T = (y) => data.totals[y] || {};
   const curYear = years[years.length - 1];
   const pairs = yearPairs(years);
   const before = (y) => years[years.indexOf(y) - 1] ?? null;
   const changeLabel = ([a, b]) => (pairs.length > 1 ? `เปลี่ยนแปลง ${a}→${b}` : 'เปลี่ยนแปลง');
+  const href = (c) => (detailQuery ? null : childHref?.(c.key));
   const childRate = (c, y) => rate(c.byYear[y]?.bad_rows, c.byYear[y]?.rows);
   const children = [...data.children].sort(
     (a, b) => (childRate(b, curYear) ?? -1) - (childRate(a, curYear) ?? -1) || String(a.key).localeCompare(String(b.key))
@@ -143,7 +147,10 @@ export default function KpiCodeErrors({ data, years, childLabel, childHref, file
             <thead className="sticky top-0 bg-rose-50 text-left text-rose-900">
               <tr>
                 <th className="px-4 py-3 font-semibold">#</th>
-                <th className="px-4 py-3 font-semibold">{childLabel} (นับตามรายการยา)</th>
+                <th className="px-4 py-3 font-semibold">
+                  {childLabel} (นับตามรายการยา)
+                  {detailQuery && <div className="text-xs font-normal text-rose-800/70">กดที่แถวเพื่อดูว่ารหัสที่ผิดมาจากหน่วยบริการใด</div>}
+                </th>
                 {years.map((y) => (
                   <th key={y} className="min-w-36 whitespace-nowrap px-4 py-3 text-right font-semibold">
                     ปี {y}
@@ -158,17 +165,16 @@ export default function KpiCodeErrors({ data, years, childLabel, childHref, file
             </thead>
             <tbody className="divide-y divide-rose-50">
               {children.map((c, i) => {
-                const href = childHref?.(c.key);
-                return (
-                  <tr key={c.key || '-'} className="hover:bg-rose-50/60">
+                const cells = (
+                  <>
                     <td className="px-4 py-2 text-gray-400">{i + 1}</td>
                     <td className="px-4 py-2">
-                      {href ? (
-                        <Link href={href} className="font-semibold text-gray-800 hover:text-rose-600">
+                      {href(c) ? (
+                        <Link href={href(c)} className="font-semibold text-gray-800 hover:text-rose-600">
                           {c.label}
                         </Link>
                       ) : (
-                        <span className="font-semibold text-gray-700">{c.label}</span>
+                        <span className={`font-semibold ${detailQuery ? 'text-gray-800' : 'text-gray-700'}`}>{c.label}</span>
                       )}
                     </td>
                     {years.map((y) => (
@@ -185,6 +191,15 @@ export default function KpiCodeErrors({ data, years, childLabel, childHref, file
                         <RateDelta prev={childRate(c, a)} cur={childRate(c, b)} />
                       </td>
                     ))}
+                  </>
+                );
+                return detailQuery ? (
+                  <CodeErrorRow key={c.key || '-'} query={detailQuery} childKey={c.key ?? ''} label={c.label} childLabel={childLabel} className="hover:bg-rose-50/60">
+                    {cells}
+                  </CodeErrorRow>
+                ) : (
+                  <tr key={c.key || '-'} className="hover:bg-rose-50/60">
+                    {cells}
                   </tr>
                 );
               })}

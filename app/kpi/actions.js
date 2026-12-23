@@ -1,7 +1,18 @@
 'use server';
 
 import { cookies } from 'next/headers';
-import { PREF_COOKIE, YEARS_COOKIE, availableYears, getDatasets, parsePrefs, parseYears } from '@/lib/kpi';
+import {
+  PREF_COOKIE,
+  VIEWS,
+  YEARS_COOKIE,
+  availableYears,
+  getCodeErrorDetail,
+  getDatasets,
+  parseKpiQuery,
+  parsePrefs,
+  parseYears,
+  setsFromCookies,
+} from '@/lib/kpi';
 import { ensureImported, fetchInProgress, runFetchNow } from '@/lib/scheduler';
 import { userFor } from '@/lib/auth';
 import kpiLib from '@/scripts/kpi-lib';
@@ -54,4 +65,14 @@ export async function fetchNow() {
   // ตรวจซ้ำอีกครั้งตอนสั่ง เผื่อมีคนกดพร้อมกัน
   if (!runFetchNow()) return { busy: fetchInProgress() || { by: 'ผู้ใช้อื่น' } };
   return { started: true };
+}
+
+// รายละเอียดอัตรารหัสยาที่ผิดพลาดของแถวที่กด (พื้นที่ย่อย) แยกตามหน่วยบริการ — ใช้ปี/ไฟล์ตามที่ผู้ใช้เลือกไว้ (cookie)
+export async function codeErrorDetail(params, childKey) {
+  const { q, missing } = parseKpiQuery(params && typeof params === 'object' ? params : {});
+  if (missing || !VIEWS[q.view].child) return { error: 'ข้อมูลไม่ถูกต้อง' };
+  const sets = setsFromCookies(await cookies());
+  const data = getCodeErrorDetail(q, childKey, sets);
+  if (!data) return { error: 'ยังไม่มีข้อมูลมูลค่ายาสมุนไพร' };
+  return { ...data, years: sets.map((s) => s.year) };
 }
