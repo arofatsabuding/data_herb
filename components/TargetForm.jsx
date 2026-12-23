@@ -5,6 +5,7 @@ import { useActionState, useEffect, useRef, useState } from 'react';
 const FIELDS = [
   { name: 'target_3m', label: 'เป้าหมาย 3 เดือน (บาท)', hint: '1 ต.ค. – 31 ธ.ค.' },
   { name: 'target_6m', label: 'เป้าหมาย 6 เดือน (บาท)', hint: '1 ต.ค. – 31 มี.ค.' },
+  { name: 'target_9m', label: 'เป้าหมาย 9 เดือน (บาท)', hint: '1 ต.ค. – 30 มิ.ย.' },
   { name: 'target_12m', label: 'เป้าหมาย 12 เดือน (บาท)', hint: '1 ต.ค. – 30 ก.ย.' },
 ];
 
@@ -49,7 +50,8 @@ export default function TargetForm({ action, year, zones, provinces, districts }
         ))}
       </fieldset>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <label className="flex flex-col gap-1 text-sm">
+        {/* พื้นที่เต็มแถว แล้วตามด้วยเป้าหมาย 4 รอบในแถวเดียว */}
+        <label className="flex flex-col gap-1 text-sm sm:col-span-2 lg:col-span-4 lg:max-w-md">
           <span className="font-semibold text-gray-700">{LABEL[level]}</span>
           {level === 'district' && (
             <select value={prov} onChange={(e) => setProv(e.target.value)} aria-label="จังหวัดของอำเภอ" className="input">
