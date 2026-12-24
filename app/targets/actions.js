@@ -12,8 +12,10 @@ export async function saveTarget(prevState, formData) {
   if (!year) return { error: 'ยังไม่มีข้อมูลปีงบประมาณ' };
   const { value, error } = parseTargetForm(formData);
   if (error) return { error };
-  submitTarget({ ...value, year, userId: user.id });
+  const { updated } = submitTarget({ ...value, year, userId: user.id });
   revalidatePath('/targets');
   revalidatePath('/admin');
-  return { ok: `บันทึกค่าเป้าหมายของ ${value.areaName} (${value.code}) แล้ว — รอผู้ดูแลอนุมัติ` };
+  return {
+    ok: `${updated ? 'แก้คำขอที่รออนุมัติ' : 'ส่งค่าเป้าหมาย'}ของ ${value.areaName} (${value.code}) แล้ว — รอผู้ดูแลอนุมัติ`,
+  };
 }

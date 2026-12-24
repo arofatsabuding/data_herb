@@ -23,7 +23,8 @@ const When = ({ at }) => (
   </>
 );
 
-// ตารางคำขอค่าเป้าหมาย (เขต / จังหวัด / อำเภอ / หน่วยบริการ) — ใช้ในหน้า /targets และ /admin · actions(row) = ปุ่มท้ายแถว (เช่น อนุมัติ/ไม่อนุมัติ)
+// ตารางคำขอค่าเป้าหมาย (เขต / จังหวัด / อำเภอ / หน่วยบริการ) — ใช้ในหน้า /targets และ /admin · actions(row) = ปุ่มท้ายแถว (เช่น อนุมัติ/ไม่อนุมัติ, แก้ไข)
+// row.prev = ค่าที่อนุมัติอยู่ของพื้นที่เดียวกัน (คำขอแก้ไขในหน้า /admin) → แสดง "เดิม …" ใต้ค่าที่เปลี่ยน
 // บนหน้าเว็บรวม ระดับ / รหัส / ปี ไว้ใต้ชื่อพื้นที่ — คอลัมน์แยกที่ซ่อนไว้ (hidden) ยังออกใน Excel ครบ
 export default function TargetTable({ id, title, rows, sheet, filename, actions, empty = 'ยังไม่มีรายการ', reviewer = false }) {
   const TH = 'px-4 py-2 font-semibold align-bottom';
@@ -88,8 +89,13 @@ export default function TargetTable({ id, title, rows, sheet, filename, actions,
                   <td className={HIDE}>{t.code}</td>
                   <td className={HIDE}>{t.area_name || '-'}</td>
                   {TARGET_PERIODS.map((p) => (
-                    <td key={p.key} className={`${TD} whitespace-nowrap text-right tabular-nums`}>
+                    <td key={p.key} className={`${TD} whitespace-nowrap text-right tabular-nums`} data-excel={t[p.key] == null ? '-' : num(t[p.key])}>
                       {t[p.key] == null ? <span className="text-gray-300">-</span> : num(t[p.key])}
+                      {t.prev && t.prev[p.key] !== t[p.key] && (
+                        <div className="text-xs font-normal text-amber-700" title="ค่าที่อนุมัติอยู่ตอนนี้">
+                          เดิม {t.prev[p.key] == null ? '-' : num(t.prev[p.key])}
+                        </div>
+                      )}
                     </td>
                   ))}
                   <td className={`${TD} break-words`}>{t.submitted_name || '-'}</td>
@@ -102,7 +108,11 @@ export default function TargetTable({ id, title, rows, sheet, filename, actions,
                       {t.reviewed_at && <div className="whitespace-nowrap text-xs text-gray-500">{when(t.reviewed_at)}</div>}
                     </td>
                   )}
-                  {actions && <td className={TD}>{actions(t)}</td>}
+                  {actions && (
+                    <td className={TD} data-excel-skip="1">
+                      {actions(t)}
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
