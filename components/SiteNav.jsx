@@ -1,79 +1,260 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import logo from '@/public/herbcenter.png';
 import { logout } from '@/app/login/actions';
 import { NAV } from '@/lib/nav';
 
-const Svg = ({ children, className = 'h-4 w-4' }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+// แถบเมนูด้านข้าง (sidebar)
+//   จอใหญ่ (lg ขึ้นไป) = ติดซ้ายตลอด กดโลโก้เพื่อย่อเหลือแต่ไอคอน / ขยาย (จำไว้ใน localStorage + <html data-sidebar> — ดู app/layout.jsx)
+//   จอเล็ก = แถบบนบาง ๆ + ปุ่มแฮมเบอร์เกอร์ เปิดเมนูเป็นลิ้นชักจากซ้าย
+// สถานะ login อ่านจาก /api/auth/me ฝั่งเบราว์เซอร์ เพื่อให้หน้าอื่นยังเป็นหน้า static ได้
+
+const Svg = ({ children, className = 'h-5 w-5' }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
     {children}
   </svg>
 );
-const LockIcon = (p) => (
-  <Svg {...p}>
-    <rect x="4" y="11" width="16" height="10" rx="2" />
-    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-  </Svg>
-);
-const ChartIcon = (p) => (
-  <Svg {...p}>
-    <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
-  </Svg>
-);
-const SearchChartIcon = (p) => (
-  <Svg {...p}>
-    <circle cx="11" cy="11" r="7" />
-    <path d="m20 20-3.5-3.5M8 13v-2M11 13V8M14 13v-3" />
-  </Svg>
-);
-const CodeIcon = (p) => (
-  <Svg {...p}>
-    <path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" />
-  </Svg>
-);
-const LogoutIcon = (p) => (
-  <Svg {...p}>
-    <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3" />
-  </Svg>
-);
+const ICONS = {
+  home: <path d="M3 10.5 12 3l9 7.5M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5" />,
+  search: (
+    <>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5M8.5 11h5M11 8.5v5" />
+    </>
+  ),
+  coins: (
+    <>
+      <ellipse cx="9" cy="7" rx="6" ry="3" />
+      <path d="M3 7v5c0 1.7 2.7 3 6 3s6-1.3 6-3V7M3 12v5c0 1.7 2.7 3 6 3 1.2 0 2.3-.2 3.2-.5M15 12.5c.9-.3 2-.5 3-.5 1.7 0 3 .7 3 1.5v5c0 .8-1.3 1.5-3 1.5s-3-.7-3-1.5v-5" />
+    </>
+  ),
+  shield: (
+    <>
+      <path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3Z" />
+      <path d="m8.8 12 2.2 2.2 4.3-4.4" />
+    </>
+  ),
+  clipboard: (
+    <>
+      <rect x="5" y="4" width="14" height="17" rx="2" />
+      <path d="M9 4V3h6v1M9 11h6M9 15h4" />
+    </>
+  ),
+  chart: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
+  analysis: (
+    <>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5M8 13v-2M11 13V8M14 13v-3" />
+    </>
+  ),
+  target: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="5" />
+      <circle cx="12" cy="12" r="1" />
+    </>
+  ),
+  lock: (
+    <>
+      <rect x="4" y="11" width="16" height="10" rx="2" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </>
+  ),
+  code: <path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" />,
+  logout: <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3" />,
+};
+const Icon = ({ name, className }) => <Svg className={className}>{ICONS[name]}</Svg>;
 
 const isActive = (pathname, n) =>
   n.href === '/' ? pathname === '/' : [n.href, ...(n.also || [])].some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
-// เมนูหลัก: ไฮไลต์เมนูที่เปิดอยู่ (พื้นเขียวไล่สี + จุดใต้เมนู)
-const LINK = 'relative rounded-full px-3 py-2 transition-colors duration-300';
-const LINK_IDLE = 'text-gray-600 hover:bg-emerald-50 hover:text-emerald-700';
-const LINK_ACTIVE =
-  'bg-gradient-to-r from-emerald-500 to-teal-600 font-semibold text-white shadow-md shadow-emerald-500/30 after:absolute after:-bottom-1.5 after:left-1/2 after:h-1 after:w-1 after:-translate-x-1/2 after:rounded-full after:bg-emerald-300';
-
-// เมนูที่ต้อง login (เข้าสู่ระบบ / สรุป / วิเคราะห์รหัสยา / ผู้ดูแลระบบ) = กรอบสีทอง · ผู้พัฒนา = เส้นประสีฟ้า
-const CHIP = 'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-semibold transition-colors duration-300';
-const CHIP_TONE = {
-  gold: 'border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-400 hover:text-amber-950',
-  goldActive: 'border-amber-400 bg-amber-400 text-amber-950 shadow-md shadow-amber-400/30',
-  dev: 'border-dashed border-sky-400 bg-sky-50 text-sky-700 hover:bg-sky-500 hover:text-white',
-  devActive: 'border-dashed border-sky-500 bg-sky-500 text-white shadow-md shadow-sky-500/30',
+// สีของรายการเมนู: เมนูหลัก = เขียวไล่สี · ต้อง login = ทอง amber · ผู้พัฒนา = ฟ้า sky เส้นประ
+const TONE = {
+  main: {
+    idle: 'text-gray-600 hover:bg-emerald-50 hover:text-emerald-800',
+    active: 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/25',
+    icon: 'bg-emerald-50 text-emerald-600 group-hover:bg-white',
+    iconActive: 'bg-white/20 text-white',
+  },
+  gold: {
+    idle: 'text-amber-800 hover:bg-amber-50',
+    active: 'bg-gradient-to-r from-amber-300 to-amber-400 text-amber-950 shadow-lg shadow-amber-400/30',
+    icon: 'bg-amber-50 text-amber-600 group-hover:bg-white',
+    iconActive: 'bg-white/40 text-amber-900',
+  },
+  dev: {
+    idle: 'border border-dashed border-sky-300 text-sky-700 hover:bg-sky-50',
+    active: 'border border-dashed border-sky-500 bg-sky-500 text-white shadow-lg shadow-sky-500/30',
+    icon: 'bg-sky-50 text-sky-600 group-hover:bg-white',
+    iconActive: 'bg-white/20 text-white',
+  },
 };
 
-// เมนูในหน้าต่างแฮมเบอร์เกอร์ (จอเล็ก) — แถวเต็มความกว้าง แตะง่าย
-const ROW = 'flex items-center gap-3 rounded-xl px-4 py-3 text-base transition-colors';
-const ROW_TONE = {
-  idle: 'text-gray-700 hover:bg-emerald-50',
-  active: 'bg-gradient-to-r from-emerald-500 to-teal-600 font-semibold text-white',
-  gold: 'border border-amber-200 bg-amber-50 font-semibold text-amber-800',
-  goldActive: 'border border-amber-400 bg-amber-400 font-semibold text-amber-950',
-  dev: 'border border-dashed border-sky-300 bg-sky-50 font-semibold text-sky-700',
-  devActive: 'border border-dashed border-sky-500 bg-sky-500 font-semibold text-white',
-};
+function NavItem({ href, label, hint, icon, tone = 'main', active, collapsed }) {
+  const t = TONE[tone];
+  return (
+    <Link
+      href={href}
+      aria-current={active ? 'page' : undefined}
+      title={collapsed ? label : undefined}
+      className={`group flex items-center gap-3 rounded-2xl p-2 transition-all duration-200 ${active ? t.active : t.idle} ${collapsed ? 'justify-center' : ''}`}
+    >
+      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors ${active ? t.iconActive : t.icon}`}>
+        <Icon name={icon} />
+      </span>
+      {!collapsed && (
+        <span className="min-w-0 leading-tight">
+          <span className={`block truncate text-[0.95rem] ${active ? 'font-semibold' : 'font-medium'}`}>{label}</span>
+          {hint && <span className={`block truncate text-xs ${active ? 'text-white/80' : 'text-gray-400'}`}>{hint}</span>}
+        </span>
+      )}
+    </Link>
+  );
+}
 
-// เมนูทั้งหมดของแถบด้านบน — จอใหญ่ (xl ขึ้นไป) แสดงเรียงแถว, จอเล็กยุบเป็นปุ่มแฮมเบอร์เกอร์
-// สถานะ login อ่านจาก /api/auth/me ฝั่งเบราว์เซอร์ เพื่อให้หน้าอื่นยังเป็นหน้า static ได้
+function SectionLabel({ children, collapsed }) {
+  if (collapsed) return <div className="mx-auto my-3 h-px w-8 bg-gray-200" />;
+  return <div className="mb-2 mt-6 px-3 text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-gray-400">{children}</div>;
+}
+
+// โลโก้ — sidebar จอใหญ่ (มี onToggle) กดเพื่อย่อ/ขยายแถบเมนู · จอเล็กเป็นลิงก์ไปหน้าหลัก
+function Brand({ collapsed, onToggle }) {
+  const cls = `group flex items-center gap-3 text-left ${collapsed ? 'justify-center' : ''}`;
+  const inner = (
+    <>
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white p-1.5 shadow-lg shadow-emerald-500/20 ring-1 ring-emerald-100 transition-transform duration-300 group-hover:rotate-6 group-hover:scale-105">
+        <Image src={logo} alt="" className="h-full w-full object-contain" priority />
+      </span>
+      {!collapsed && (
+        <span className="leading-tight">
+          <span className="block text-lg font-bold text-gray-800">HERB Center</span>
+          <span className="block text-xs text-emerald-600">ฐานข้อมูลรหัสยาสมุนไพร</span>
+        </span>
+      )}
+    </>
+  );
+  if (onToggle) {
+    const label = collapsed ? 'ขยายแถบเมนู' : 'ย่อแถบเมนู';
+    return (
+      <button type="button" onClick={onToggle} aria-label={label} title={label} aria-expanded={!collapsed} className={cls}>
+        {inner}
+      </button>
+    );
+  }
+  return (
+    <Link href="/" className={cls} title="HERB Center">
+      {inner}
+    </Link>
+  );
+}
+
+// เนื้อหาในแถบเมนู — ใช้ทั้ง sidebar จอใหญ่และลิ้นชักจอเล็ก
+function NavBody({ pathname, user, collapsed, onToggle }) {
+  const on = (href) => pathname === href || pathname.startsWith(`${href}/`);
+  const next = pathname === '/login' ? '/' : pathname;
+  const staff = user
+    ? [
+        { href: '/stats', label: 'สรุป', icon: 'chart', tone: 'gold' },
+        { href: '/analysis', label: 'วิเคราะห์รหัสยา', icon: 'analysis', tone: 'gold' },
+        user.targets && { href: '/targets', label: 'ค่าเป้าหมาย', icon: 'target', tone: 'gold' },
+        user.admin && { href: '/admin', label: 'ผู้ดูแลระบบ', icon: 'lock', tone: 'gold' },
+        user.dev && { href: '/dev', label: 'ผู้พัฒนา', icon: 'code', tone: 'dev' },
+      ].filter(Boolean)
+    : [];
+
+  return (
+    <div className="relative flex h-full flex-col overflow-hidden">
+      {/* แสงไล่สีตกแต่ง */}
+      <div className="pointer-events-none absolute -bottom-24 -left-16 h-64 w-64 rounded-full bg-emerald-200/40 blur-3xl" />
+      <div className="pointer-events-none absolute -right-20 top-40 h-48 w-48 rounded-full bg-teal-100/50 blur-3xl" />
+
+      <div className={`relative flex items-center px-4 pb-5 pt-5 ${collapsed ? 'justify-center' : ''}`}>
+        <Brand collapsed={collapsed} onToggle={onToggle} />
+      </div>
+
+      <nav aria-label="เมนูหลัก" className="relative flex-1 overflow-y-auto px-3 pb-4">
+        <div className="space-y-1">
+          {NAV.map((n) => (
+            <NavItem key={n.href} {...n} active={isActive(pathname, n)} collapsed={collapsed} />
+          ))}
+        </div>
+
+        {staff.length > 0 && (
+          <>
+            <SectionLabel collapsed={collapsed}>สำหรับเจ้าหน้าที่</SectionLabel>
+            <div className="space-y-1">
+              {staff.map((a) => (
+                <NavItem key={a.href} {...a} active={on(a.href)} collapsed={collapsed} />
+              ))}
+            </div>
+          </>
+        )}
+      </nav>
+
+      {/* ล่างสุด: ผู้ใช้ / เข้าสู่ระบบ */}
+      <div className="relative border-t border-emerald-100/70 p-3">
+        {user === undefined ? (
+          <div className="h-14 animate-pulse rounded-2xl bg-gray-100" />
+        ) : user ? (
+          <form action={logout} className={`flex items-center gap-3 rounded-2xl bg-white/80 p-2 ring-1 ring-gray-100 ${collapsed ? 'flex-col' : ''}`}>
+            <span
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400 to-teal-600 text-sm font-bold text-white shadow-md shadow-emerald-500/30"
+              title={collapsed ? `${user.name || ''} · ${user.roleLabel}` : undefined}
+            >
+              {(user.name || '?').trim().charAt(0)}
+            </span>
+            {!collapsed && (
+              <span className="min-w-0 flex-1 text-sm leading-tight">
+                <span className="block truncate font-semibold text-gray-800">{user.name || 'ไม่ระบุชื่อ'}</span>
+                <span className="text-xs text-gray-500">{user.roleLabel}</span>
+              </span>
+            )}
+            <button
+              type="submit"
+              title="ออกจากระบบ"
+              aria-label="ออกจากระบบ"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-gray-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
+            >
+              <Icon name="logout" />
+            </button>
+          </form>
+        ) : (
+          <Link
+            href={`/login?next=${encodeURIComponent(next)}`}
+            title={collapsed ? 'เข้าสู่ระบบ' : undefined}
+            className={`flex items-center gap-3 rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 to-amber-100 p-2 font-semibold text-amber-800 transition-all hover:from-amber-300 hover:to-amber-400 hover:text-amber-950 ${
+              on('/login') ? 'from-amber-300 to-amber-400 text-amber-950' : ''
+            } ${collapsed ? 'justify-center' : ''}`}
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/70">
+              <Icon name="lock" />
+            </span>
+            {!collapsed && (
+              <span className="leading-tight">
+                <span className="block">เข้าสู่ระบบ</span>
+                <span className="block text-xs font-normal opacity-80">ด้วย ThaiD สำหรับเจ้าหน้าที่</span>
+              </span>
+            )}
+          </Link>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function SiteNav() {
   const pathname = usePathname() || '/';
   const [user, setUser] = useState(undefined);
   const [open, setOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+
+  useEffect(() => {
+    setCollapsed(document.documentElement.dataset.sidebar === 'collapsed');
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -81,126 +262,85 @@ export default function SiteNav() {
       .then((r) => r.json())
       .then((j) => alive && setUser(j.user))
       .catch(() => alive && setUser(null));
-    setOpen(false); // เปลี่ยนหน้าแล้วปิดเมนู
+    setOpen(false); // เปลี่ยนหน้าแล้วปิดลิ้นชัก
     return () => {
       alive = false;
     };
   }, [pathname]);
 
+  // ลิ้นชักจอเล็ก: ปิดด้วย Esc + ล็อกการเลื่อนหน้าหลัก
   useEffect(() => {
     if (!open) return;
     const onKey = (e) => e.key === 'Escape' && setOpen(false);
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = overflow;
+    };
   }, [open]);
 
-  const on = (href) => pathname === href || pathname.startsWith(`${href}/`);
-  const next = pathname === '/login' ? '/' : pathname;
-  const auth =
-    user === undefined
-      ? []
-      : user
-        ? [
-            { href: '/stats', label: 'สรุป', icon: ChartIcon, tone: 'gold' },
-            { href: '/analysis', label: 'วิเคราะห์รหัสยา', icon: SearchChartIcon, tone: 'gold' },
-            user.targets && { href: '/targets', label: 'ค่าเป้าหมาย', icon: ChartIcon, tone: 'gold' },
-            user.admin && { href: '/admin', label: 'ผู้ดูแลระบบ', icon: LockIcon, tone: 'gold' },
-            user.dev && { href: '/dev', label: 'ผู้พัฒนา', icon: CodeIcon, tone: 'dev' },
-          ].filter(Boolean)
-        : [{ href: `/login?next=${encodeURIComponent(next)}`, match: '/login', label: 'เข้าสู่ระบบ', icon: LockIcon, tone: 'gold' }];
-  const toneOf = (a, map) => map[on(a.match || a.href) ? `${a.tone}Active` : a.tone];
+  function toggle() {
+    const v = !collapsed;
+    setCollapsed(v);
+    document.documentElement.dataset.sidebar = v ? 'collapsed' : 'open';
+    try {
+      localStorage.setItem('sidebar', v ? 'collapsed' : 'open');
+    } catch {
+      // เบราว์เซอร์ไม่ให้เก็บค่า — ใช้ได้เฉพาะหน้านี้
+    }
+  }
 
   return (
     <>
-      {/* จอใหญ่ */}
-      <nav className="hidden items-center gap-1 whitespace-nowrap text-sm xl:flex" aria-label="เมนูหลัก">
-        {NAV.map((n) => {
-          const active = isActive(pathname, n);
-          return (
-            <Link key={n.href} href={n.href} aria-current={active ? 'page' : undefined} className={`${LINK} ${active ? LINK_ACTIVE : LINK_IDLE}`}>
-              {n.label}
-            </Link>
-          );
-        })}
-        {auth.map((a) => (
-          <Link key={a.href} href={a.href} aria-current={on(a.match || a.href) ? 'page' : undefined} className={`ml-1 ${CHIP} ${toneOf(a, CHIP_TONE)}`}>
-            <a.icon />
-            {a.label}
-          </Link>
-        ))}
-        {user && (
-          <form action={logout} className="ml-1 inline-flex">
-            <button
-              type="submit"
-              title={`ออกจากระบบ (${user.name || ''} · ${user.roleLabel})`}
-              aria-label="ออกจากระบบ"
-              className="rounded-full p-2 text-gray-500 transition-colors hover:bg-rose-50 hover:text-rose-600"
-            >
-              <LogoutIcon className="h-5 w-5" />
-            </button>
-          </form>
-        )}
-      </nav>
-
-      {/* จอเล็ก: ปุ่มแฮมเบอร์เกอร์ */}
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        aria-controls="mobile-menu"
-        aria-label={open ? 'ปิดเมนู' : 'เปิดเมนู'}
-        className={`flex h-11 w-11 items-center justify-center rounded-xl border transition-colors xl:hidden ${
-          open ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-gray-200 text-gray-700 hover:bg-emerald-50'
+      {/* จอใหญ่: sidebar ติดซ้าย */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 hidden border-r border-emerald-100/70 bg-gradient-to-b from-white via-white to-emerald-50/70 shadow-[4px_0_24px_-12px_rgba(6,95,70,0.15)] transition-[width] duration-300 lg:block ${
+          collapsed ? 'w-20' : 'w-64 xl:w-72'
         }`}
       >
-        <Svg className="h-6 w-6">{open ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}</Svg>
-      </button>
+        <NavBody pathname={pathname} user={user} collapsed={collapsed} onToggle={toggle} />
+      </aside>
 
-      {open && (
-        <>
-          <div className="absolute inset-x-0 top-full z-30 h-[100dvh] bg-gray-900/20 xl:hidden" onClick={() => setOpen(false)} aria-hidden="true" />
-          <nav
-            id="mobile-menu"
-            aria-label="เมนูหลัก"
-            className="absolute inset-x-0 top-full z-40 max-h-[calc(100dvh-5rem)] overflow-y-auto border-b border-gray-200 bg-white px-4 pb-5 pt-3 shadow-xl xl:hidden"
+      {/* จอเล็ก: แถบบน + ปุ่มเปิดลิ้นชัก */}
+      <header className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-emerald-100 bg-white/90 px-4 py-2.5 backdrop-blur lg:hidden">
+        <Brand collapsed={false} />
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-expanded={open}
+          aria-controls="mobile-menu"
+          aria-label="เปิดเมนู"
+          className="flex h-11 w-11 items-center justify-center rounded-xl border border-gray-200 text-gray-700 transition-colors hover:bg-emerald-50"
+        >
+          <Svg className="h-6 w-6">
+            <path d="M4 7h16M4 12h16M4 17h10" />
+          </Svg>
+        </button>
+      </header>
+
+      <div className={`fixed inset-0 z-50 lg:hidden ${open ? '' : 'pointer-events-none'}`} aria-hidden={!open}>
+        <div className={`absolute inset-0 bg-gray-900/30 backdrop-blur-sm transition-opacity duration-300 ${open ? 'opacity-100' : 'opacity-0'}`} onClick={() => setOpen(false)} />
+        <div
+          id="mobile-menu"
+          className={`absolute inset-y-0 left-0 w-[85%] max-w-xs bg-gradient-to-b from-white via-white to-emerald-50 shadow-2xl transition-transform duration-300 ${
+            open ? 'translate-x-0' : '-translate-x-full'
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            aria-label="ปิดเมนู"
+            className="absolute right-3 top-5 z-10 flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 hover:bg-emerald-50"
           >
-            <div className="mx-auto max-w-7xl space-y-1">
-              {NAV.map((n) => {
-                const active = isActive(pathname, n);
-                return (
-                  <Link key={n.href} href={n.href} aria-current={active ? 'page' : undefined} className={`${ROW} ${active ? ROW_TONE.active : ROW_TONE.idle}`}>
-                    {n.label}
-                  </Link>
-                );
-              })}
-              {auth.length > 0 && <div className="my-3 border-t border-gray-100" />}
-              <div className="space-y-2">
-                {auth.map((a) => (
-                  <Link key={a.href} href={a.href} className={`${ROW} ${toneOf(a, ROW_TONE)}`}>
-                    <a.icon className="h-5 w-5" />
-                    {a.label}
-                  </Link>
-                ))}
-              </div>
-              {user && (
-                <form action={logout} className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3">
-                  <span className="min-w-0 text-sm">
-                    <span className="block truncate font-semibold text-gray-800">{user.name || 'ไม่ระบุชื่อ'}</span>
-                    <span className="text-gray-500">{user.roleLabel}</span>
-                  </span>
-                  <button
-                    type="submit"
-                    className="inline-flex shrink-0 items-center gap-2 rounded-full border border-rose-200 bg-white px-4 py-2 text-sm text-rose-600 hover:bg-rose-50"
-                  >
-                    <LogoutIcon />
-                    ออกจากระบบ
-                  </button>
-                </form>
-              )}
-            </div>
-          </nav>
-        </>
-      )}
+            <Svg>
+              <path d="M6 6l12 12M18 6 6 18" />
+            </Svg>
+          </button>
+          {open && <NavBody pathname={pathname} user={user} collapsed={false} />}
+        </div>
+      </div>
     </>
   );
 }

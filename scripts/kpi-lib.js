@@ -44,6 +44,12 @@ CREATE TABLE IF NOT EXISTS herbal_drug_master_11 (
 CREATE TABLE IF NOT EXISTS dtam24 (
   code24 TEXT PRIMARY KEY, drug_name TEXT, trade_name TEXT, source_code TEXT, ttmtid TEXT, drug_type TEXT
 );
+-- ผู้ผลิตทุกรายในไฟล์รหัส 24 หลัก (รหัสผู้ผลิต 5 หลัก = 5 หลักท้ายรหัส 24 หลัก) + มาตรฐานจากไฟล์รหัสผู้ผลิต GMP (คัดลอกจาก data/herb.db)
+-- is_gmp = ISGMP ในไฟล์ (1 = GMP รวมยกเว้น, 0 = ไม่ใช่) · NULL = ไม่มีในไฟล์ GMP (รายงานถือเป็น 0) · รหัสซ้ำในไฟล์: มีแถวใดเป็น 1 = 1
+-- gmp_standard = คอลัมน์มาตรฐาน (GMP / ยกเว้น / -) ไว้แสดงประกอบ — รหัสซ้ำเลือก GMP ก่อน แล้วยกเว้น แล้ว -
+CREATE TABLE IF NOT EXISTS manufacturer_gmp (
+  code TEXT PRIMARY KEY, name TEXT, gmp_standard TEXT, is_gmp INTEGER
+);
 -- 1 dataset = 1 ไฟล์ Excel
 CREATE TABLE IF NOT EXISTS datasets (
   id INTEGER PRIMARY KEY AUTOINCREMENT, year INTEGER NOT NULL, file TEXT NOT NULL UNIQUE,
@@ -171,6 +177,10 @@ function openKpiDb() {
   const cols = db.prepare("SELECT name FROM pragma_table_info('sttm4')").all().map((c) => c.name);
   if (cols.includes('year')) db.exec('DROP TABLE IF EXISTS sttm4; DROP TABLE IF EXISTS kpi_hosp; DROP TABLE IF EXISTS kpi_files;');
   db.exec(SCHEMA);
+  // manufacturer_gmp รุ่นแรก (ก่อนมี is_gmp) → เพิ่มคอลัมน์ ค่าจะถูกเติมตอนนำเข้าตารางอ้างอิงครั้งถัดไป
+  if (!db.prepare("SELECT 1 FROM pragma_table_info('manufacturer_gmp') WHERE name = 'is_gmp'").get()) {
+    db.exec('ALTER TABLE manufacturer_gmp ADD COLUMN is_gmp INTEGER');
+  }
   return db;
 }
 
@@ -222,7 +232,7 @@ function importReferences(db) {
     }
   })();
 
-  return { types: types.length, offices: byCode.size, drugs: drugs.length, dtam24: importDtam24(db) };
+  return { types: types.length, offices: byCode.size, drugs: drugs.length, dtam24: importDtam24(db), gmp: importManufacturerGmp(db) };
 }
 
 // รหัส 24 หลัก + รหัสที่มาของยา จาก data/herb.db (สร้างด้วย npm run import)
@@ -245,6 +255,32 @@ function importDtam24(db) {
   db.transaction(() => {
     db.exec('DELETE FROM dtam24');
     const ins = db.prepare('INSERT INTO dtam24 VALUES (@code24, @drug_name, @trade_name, @source_code, @ttmtid, @drug_type)');
+    for (const r of rows) ins.run(r);
+  })();
+  return rows.length;
+}
+
+// ผู้ผลิต + มาตรฐาน GMP จาก data/herb.db (drug_codes + gmp_manufacturers) — herb.db รุ่นเก่าที่ยังไม่มีตาราง GMP = มาตรฐานว่างทั้งหมด
+function importManufacturerGmp(db) {
+  if (!fs.existsSync(HERB_DB_PATH)) return 0;
+  const herb = new Database(HERB_DB_PATH, { readonly: true, fileMustExist: true });
+  const hasGmp = herb.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'gmp_manufacturers'").get();
+  const rows = herb
+    .prepare(
+      `SELECT d.manufacturer_code code, MIN(d.manufacturer) name, ${
+        hasGmp
+          ? `(SELECT g.standard FROM gmp_manufacturers g WHERE g.manufacturer_code = d.manufacturer_code
+               ORDER BY CASE g.standard WHEN 'GMP' THEN 1 WHEN 'ยกเว้น' THEN 2 ELSE 3 END LIMIT 1)`
+          : 'NULL'
+      } gmp_standard,
+      ${hasGmp ? '(SELECT MAX(g.is_gmp) FROM gmp_manufacturers g WHERE g.manufacturer_code = d.manufacturer_code)' : 'NULL'} is_gmp
+         FROM drug_codes d WHERE d.manufacturer_code IS NOT NULL GROUP BY d.manufacturer_code`
+    )
+    .all();
+  herb.close();
+  db.transaction(() => {
+    db.exec('DELETE FROM manufacturer_gmp');
+    const ins = db.prepare('INSERT INTO manufacturer_gmp (code, name, gmp_standard, is_gmp) VALUES (@code, @name, @gmp_standard, @is_gmp)');
     for (const r of rows) ins.run(r);
   })();
   return rows.length;
