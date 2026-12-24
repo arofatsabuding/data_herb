@@ -92,6 +92,17 @@ const REFERENCE_FILES = [
     validate: (wb) => requireColumns(wb, ['code11', 'full_name', 'course', 'price']),
   },
   {
+    key: 'gmp_manufacturers',
+    base: 'gmp_manufacturers',
+    exts: ['.xlsx'],
+    title: 'รหัสผู้ผลิต GMP',
+    source: 'รหัสผู้ผลิตGMP',
+    usedBy: 'มาตรฐานการผลิตของผู้ผลิต (GMP / ยกเว้น) ตามรหัสผู้ผลิต 5 หลักท้ายรหัส 24 หลัก — นำเข้าไว้ก่อน ยังไม่ใช้แสดงผล',
+    target: 'herb',
+    optional: true,
+    validate: (wb) => requireColumns(wb, ['ผู้ผลิต', 'รหัสผู้ผลิต', 'มาตรฐาน', 'ISGMP']),
+  },
+  {
     key: 'health_office',
     base: 'health_office',
     exts: ['.xlsx'],

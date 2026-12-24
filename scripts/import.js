@@ -5,7 +5,7 @@ const path = require('path');
 const fs = require('fs');
 const XLSX = require('xlsx');
 const Database = require('better-sqlite3');
-const { requireRefPath } = require('./reference-files');
+const { refPath, requireRefPath } = require('./reference-files');
 
 const ROOT = path.join(__dirname, '..');
 const DB_PATH = path.join(ROOT, 'data', 'herb.db');
@@ -14,6 +14,7 @@ const NO_SWAP = process.argv.includes('--no-swap');
 const CODES_FILE = requireRefPath('dtam_codes');
 const MASTER_FILE = requireRefPath('ttmt_master');
 const RATES_FILE = requireRefPath('drug_group_rates');
+const GMP_FILE = refPath('gmp_manufacturers'); // ไม่บังคับ — ไม่มีไฟล์ = ตาราง gmp_manufacturers ว่าง
 
 // ล้างช่องว่าง/ขึ้นบรรทัด และแปลงทุกค่าเป็นข้อความ (กันเลข 0 นำหน้าหาย)
 const clean = (v) => {
@@ -116,6 +117,25 @@ function readRates() {
     .filter((r) => r.drug_group);
 }
 
+// รหัสผู้ผลิต GMP — รหัสที่เป็นตัวเลขเติม 0 ให้ครบ 5 หลัก (Excel ตัด 0 ข้างหน้า) ให้ตรงกับ drug_codes.manufacturer_code
+function readGmp() {
+  if (!GMP_FILE) return [];
+  const wb = XLSX.readFile(GMP_FILE);
+  return XLSX.utils
+    .sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: null })
+    .map((r) => {
+      const raw = clean(r['รหัสผู้ผลิต']);
+      return {
+        manufacturer: clean(r['ผู้ผลิต']),
+        manufacturer_code: raw && /^\d{1,5}$/.test(raw) ? raw.padStart(5, '0') : null,
+        code_raw: raw,
+        standard: clean(r['มาตรฐาน']),
+        is_gmp: r.ISGMP === null || r.ISGMP === '' ? null : Number(r.ISGMP),
+      };
+    })
+    .filter((r) => r.manufacturer || r.code_raw);
+}
+
 function insertAll(db, table, columns, rows) {
   const stmt = db.prepare(
     `INSERT INTO ${table} (${columns.join(',')}) VALUES (${columns.map((c) => '@' + c).join(',')})`
@@ -134,6 +154,8 @@ function main() {
   console.log(`อ่าน ${path.basename(RATES_FILE)}...`);
   const rates = readRates();
   console.log(`  อัตราเบิก: ${rates.length} Drug Group`);
+  const gmp = readGmp();
+  console.log(GMP_FILE ? `  รหัสผู้ผลิต GMP: ${gmp.length} แถว (${path.basename(GMP_FILE)})` : '  ไม่มีไฟล์รหัสผู้ผลิต GMP — ข้าม');
 
   fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
   const tmp = DB_PATH + '.tmp';
@@ -144,11 +166,13 @@ function main() {
   insertAll(db, 'drug_codes', ['drug_type', ...Object.values(CODE_COLUMNS)], codes);
   insertAll(db, 'ttmt_master', Object.keys(master[0]), master);
   insertAll(db, 'drug_group_rates', Object.keys(rates[0]), rates);
+  insertAll(db, 'gmp_manufacturers', ['manufacturer', 'manufacturer_code', 'code_raw', 'standard', 'is_gmp'], gmp);
   const meta = db.prepare('INSERT INTO meta (key, value) VALUES (?, ?)');
   meta.run('imported_at', new Date().toISOString());
   meta.run('codes_file', path.basename(CODES_FILE));
   meta.run('master_file', path.basename(MASTER_FILE));
   meta.run('rates_file', path.basename(RATES_FILE));
+  if (GMP_FILE) meta.run('gmp_file', path.basename(GMP_FILE));
 
   const s = db
     .prepare('SELECT COUNT(*) total, SUM(in_master) in_master, SUM(has_drug_group) with_group, SUM(reimburse_unit IS NOT NULL) with_rate FROM drug_lookup')
