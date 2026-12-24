@@ -56,7 +56,7 @@ async function main() {
     await get(css);
     return css;
   });
-  for (const path of ['/search?q=' + encodeURIComponent('ขมิ้นชัน'), '/search?group=has', '/groups', '/kpi', '/gmp', '/drugcat', '/stats', '/analysis', '/api-docs', '/api-docs/swagger', '/llms.txt', '/login', '/admin', '/dev', '/privacy', '/terms']) {
+  for (const path of ['/search?q=' + encodeURIComponent('ขมิ้นชัน'), '/search?group=has', '/groups', '/kpi', '/gmp', '/accuracy', '/herb10', '/drugcat', '/stats', '/analysis', '/api-docs', '/api-docs/swagger', '/llms.txt', '/login', '/admin', '/dev', '/privacy', '/terms']) {
     await check(`หน้า ${decodeURIComponent(path)}`, () => get(path).then(() => ''));
   }
 
