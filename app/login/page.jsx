@@ -90,7 +90,7 @@ export default async function LoginPage({ searchParams }) {
     : [];
 
   return (
-    <section className="relative flex min-h-[calc(100dvh-4.25rem)] items-center overflow-hidden bg-gradient-to-br from-emerald-50 via-white to-teal-50">
+    <section className="relative flex min-h-[calc(100dvh-4.25rem)] lg:min-h-[100dvh] items-center overflow-hidden bg-gradient-to-br from-emerald-50 via-white to-teal-50">
       <div className="absolute -left-32 -top-32 h-96 w-96 rounded-full bg-emerald-200/50 blur-3xl" />
       <div className="absolute -bottom-40 -right-24 h-[28rem] w-[28rem] rounded-full bg-teal-200/40 blur-3xl" />
       <div className="absolute right-1/3 top-10 h-48 w-48 rounded-full bg-indigo-200/30 blur-3xl" />

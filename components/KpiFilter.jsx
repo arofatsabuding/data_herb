@@ -12,8 +12,8 @@ const VIEW_BUTTONS = [
   { value: 'country_province', label: 'ประเทศ (จังหวัด)' },
 ];
 
-// ฟอร์มเลือกรูปแบบการแสดงผล — ส่งค่าเป็น GET ไปที่ /kpi
-export default function KpiFilter({ initial, options, types, defaultHosp }) {
+// ฟอร์มเลือกรูปแบบการแสดงผล — ส่งค่าเป็น GET ไปที่ /kpi (หรือ action ที่ระบุ เช่น /gmp)
+export default function KpiFilter({ initial, options, types, defaultHosp, action = '/kpi' }) {
   const [view, setView] = useState(initial.view);
   const [zone, setZone] = useState(initial.zone || '');
   const [province, setProvince] = useState(initial.province || '');
@@ -22,7 +22,7 @@ export default function KpiFilter({ initial, options, types, defaultHosp }) {
   const districts = options.districts.filter((d) => d.province === province);
 
   return (
-    <form action="/kpi" method="get" className="card p-5">
+    <form action={action} method="get" className="card p-5">
       <input type="hidden" name="view" value={view} />
       <div className="mb-2 text-sm font-semibold text-gray-700">รูปแบบการแสดงผล</div>
       <div className="mb-4 flex flex-wrap gap-2" role="radiogroup" aria-label="รูปแบบการแสดงผล">

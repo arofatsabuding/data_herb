@@ -14,19 +14,28 @@ export const metadata = {
   description: 'รวมรหัสยาแผนไทย 24 หลัก (กรมการแพทย์แผนไทยฯ) กับ TTMT Master (สมสท.) และ Drug Group',
 };
 
+// ตั้งความกว้าง sidebar ที่ผู้ใช้ย่อไว้ก่อนหน้าแสดงผล (กันหน้ากระตุก) — ค่าจาก localStorage ที่ SiteNav บันทึก
+const SIDEBAR_SCRIPT = `try{if(localStorage.getItem('sidebar')==='collapsed')document.documentElement.dataset.sidebar='collapsed'}catch(e){}`;
+
 export default function RootLayout({ children }) {
   return (
-    <html lang="th">
-      <body className="flex min-h-screen flex-col">
+    <html lang="th" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: SIDEBAR_SCRIPT }} />
+      </head>
+      <body className="min-h-screen">
         <Suspense fallback={null}>
           <NavProgress />
         </Suspense>
         <Header />
-        <main className="flex-1">{children}</main>
-        {/* หน้า login ไม่แสดง footer */}
-        <HideOnPaths paths={['/login']}>
-          <Footer />
-        </HideOnPaths>
+        {/* เนื้อหาเว้นที่ให้ sidebar ด้านซ้าย (จอใหญ่) — ความกว้างตาม <html data-sidebar> ดู globals.css */}
+        <div className="app-shell flex min-h-screen flex-col">
+          <main className="flex-1">{children}</main>
+          {/* หน้า login ไม่แสดง footer */}
+          <HideOnPaths paths={['/login']}>
+            <Footer />
+          </HideOnPaths>
+        </div>
       </body>
     </html>
   );

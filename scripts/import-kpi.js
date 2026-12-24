@@ -32,7 +32,7 @@ function main() {
     console.log('นำเข้าตารางอ้างอิง...');
     const ref = kpi.importReferences(db);
     console.log(
-      `  ประเภทหน่วยบริการ ${ref.types} · หน่วยบริการ ${ref.offices} · กลุ่มยา 11 หลัก ${ref.drugs} · รหัส 24 หลัก ${ref.dtam24}`
+      `  ประเภทหน่วยบริการ ${ref.types} · หน่วยบริการ ${ref.offices} · กลุ่มยา 11 หลัก ${ref.drugs} · รหัส 24 หลัก ${ref.dtam24} · ผู้ผลิต ${ref.gmp}`
     );
     console.log(`คำนวณใหม่ ${kpi.recomputeDatasets(db)} ไฟล์`);
   } else if (file) {
@@ -43,7 +43,7 @@ function main() {
     console.log('นำเข้าตารางอ้างอิง...');
     const ref = kpi.importReferences(db);
     console.log(
-      `  ประเภทหน่วยบริการ ${ref.types} · หน่วยบริการ ${ref.offices} · กลุ่มยา 11 หลัก ${ref.drugs} · รหัส 24 หลัก ${ref.dtam24}`
+      `  ประเภทหน่วยบริการ ${ref.types} · หน่วยบริการ ${ref.offices} · กลุ่มยา 11 หลัก ${ref.drugs} · รหัส 24 หลัก ${ref.dtam24} · ผู้ผลิต ${ref.gmp}`
     );
     const targets = new Map();
     for (const y of kpi.listYears()) {
