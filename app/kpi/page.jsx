@@ -4,6 +4,7 @@ import Change from '@/components/KpiChange';
 import ExcelButton from '@/components/ExcelButton';
 import KpiDataBar from '@/components/KpiDataBar';
 import KpiFilter from '@/components/KpiFilter';
+import SoftForm from '@/components/SoftForm';
 import {
   DEFAULT_HOSPCODE,
   EXCLUDED_ZONES,
@@ -639,7 +640,7 @@ function SnapshotCompare({ snap, data, q }) {
         <p className="text-xs text-sky-800">
           เลือกไฟล์ข้อมูล 2 รอบที่ดึงจาก opendata ของปีเดียวกัน เพื่อดูว่าผลงานเปลี่ยนไปเท่าไรระหว่างช่วงเวลา ({V.label})
         </p>
-        <form method="get" action="/kpi#snapshot" className="mt-3 grid gap-3 md:grid-cols-[auto_1fr_1fr_auto] md:items-end">
+        <SoftForm action="/kpi#snapshot" className="mt-3 grid gap-3 md:grid-cols-[auto_1fr_1fr_auto] md:items-end">
           {Object.entries(q)
             .filter(([, v]) => v)
             .map(([k, v]) => (
@@ -673,7 +674,7 @@ function SnapshotCompare({ snap, data, q }) {
           <button type="submit" className="btn-primary whitespace-nowrap">
             เปรียบเทียบ
           </button>
-        </form>
+        </SoftForm>
         {stale && (
           <p className="mt-2 text-xs text-amber-800">
             ไฟล์ปี {snap.year} ยังเป็นข้อมูลปี {A.meta.fetchYear} จาก opendata (ยังไม่มีข้อมูลปี {snap.year}) — ตัวเลขจึงยังไม่ใช่ผลงานจริงของปี {snap.year}

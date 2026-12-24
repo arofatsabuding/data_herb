@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useSoftSubmit } from './SoftForm';
 import ComboBox from './ComboBox';
 
 const VIEW_BUTTONS = [
@@ -13,6 +14,7 @@ const VIEW_BUTTONS = [
 ];
 
 // ฟอร์มเลือกรูปแบบการแสดงผล — ส่งค่าเป็น GET ไปที่ /kpi (หรือ action ที่ระบุ เช่น /gmp)
+// กด "แสดงผล" = client navigation ไม่โหลดทั้งหน้าใหม่ (useSoftSubmit ใน SoftForm.jsx) · ระหว่างรอปุ่มขึ้น "กำลังโหลด…"
 export default function KpiFilter({ initial, options, types, defaultHosp, action = '/kpi' }) {
   const [view, setView] = useState(initial.view);
   const [zone, setZone] = useState(initial.zone || '');
@@ -20,9 +22,10 @@ export default function KpiFilter({ initial, options, types, defaultHosp, action
   const [district, setDistrict] = useState(initial.district || '');
 
   const districts = options.districts.filter((d) => d.province === province);
+  const { pending, onSubmit } = useSoftSubmit(action);
 
   return (
-    <form action={action} method="get" className="card p-5">
+    <form action={action} method="get" className="card p-5" data-soft-form="" onSubmit={onSubmit}>
       <input type="hidden" name="view" value={view} />
       <div className="mb-2 text-sm font-semibold text-gray-700">รูปแบบการแสดงผล</div>
       <div className="mb-4 flex flex-wrap gap-2" role="radiogroup" aria-label="รูปแบบการแสดงผล">
@@ -120,8 +123,8 @@ export default function KpiFilter({ initial, options, types, defaultHosp, action
           </label>
         )}
 
-        <button type="submit" className="btn-primary md:mb-px">
-          แสดงผล
+        <button type="submit" disabled={pending} className="btn-primary md:mb-px disabled:cursor-wait disabled:opacity-80">
+          {pending ? 'กำลังโหลด…' : 'แสดงผล'}
         </button>
       </div>
     </form>

@@ -13,6 +13,7 @@ const TONES = {
   emerald: 'border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50',
   rose: 'border-rose-300 bg-white text-rose-700 hover:bg-rose-100',
   amber: 'border-amber-300 bg-white text-amber-800 hover:bg-amber-100',
+  slate: 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100',
 };
 
 // ข้อความในเซลล์ → ตัวเลขจริงใน Excel (รหัสที่ขึ้นต้นด้วย 0 หรือยาว ๆ ให้เป็นข้อความเหมือนเดิม)

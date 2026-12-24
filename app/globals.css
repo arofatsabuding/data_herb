@@ -73,3 +73,41 @@
 .swagger-wrap .swagger-ui .renderedMarkdown p {
   font-family: Sarabun, sans-serif;
 }
+
+/* หัวคอลัมน์ที่กดเรียงได้ (components/TableSort.jsx) — ⇅ = ยังไม่เรียง, ▼ มากไปน้อย / ฮ–ก, ▲ น้อยไปมาก / ก–ฮ */
+th[data-sortable] {
+  cursor: pointer;
+  user-select: none;
+}
+th[data-sortable]:hover {
+  text-decoration: underline dotted;
+}
+th[data-sortable]::after {
+  content: '⇅';
+  margin-left: 0.3em;
+  font-size: 0.8em;
+  opacity: 0.35;
+}
+th[data-sortable][data-sort-arrow='desc']::after {
+  content: '▼';
+  opacity: 0.9;
+}
+th[data-sortable][data-sort-arrow='asc']::after {
+  content: '▲';
+  opacity: 0.9;
+}
+
+/* ส่งฟอร์มค้นหา/เลือกพื้นที่ (components/SoftForm.jsx) ระหว่างรอข้อมูล — เนื้อหาหลังฟอร์ม (และตัวเลขส่วนหัว) จางลง */
+html[data-soft-loading] form[data-soft-form] ~ *,
+html[data-soft-loading] div:has(> form[data-soft-form]) ~ *,
+html[data-soft-loading] main > section:first-child:not(:has(form[data-soft-form])),
+html[data-soft-loading] main > div > section:first-child:not(:has(form[data-soft-form])) {
+  opacity: 0.45;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+form[data-soft-pending] [type='submit'] {
+  cursor: wait;
+  opacity: 0.7;
+  pointer-events: none;
+}

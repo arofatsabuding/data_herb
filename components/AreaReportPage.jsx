@@ -413,6 +413,14 @@ const TONES = {
     th: 'bg-amber-50 text-amber-900',
     foot: 'border-amber-200 bg-amber-50 text-amber-900',
   },
+  slate: {
+    box: 'border border-slate-200',
+    head: 'border-slate-100 bg-gradient-to-r from-slate-50 to-gray-50',
+    title: 'text-slate-800',
+    sub: 'text-slate-600',
+    th: 'bg-slate-50 text-slate-800',
+    foot: 'border-slate-200 bg-slate-50 text-slate-800',
+  },
   rose: {
     box: 'border border-rose-200',
     head: 'border-rose-100 bg-gradient-to-r from-rose-50 to-pink-50',

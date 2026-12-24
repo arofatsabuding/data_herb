@@ -8,6 +8,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import HideOnPaths from '@/components/HideOnPaths';
 import NavProgress from '@/components/NavProgress';
+import TableSort from '@/components/TableSort';
 
 export const metadata = {
   title: 'HERB Center — ค้นหารหัสยาสมุนไพร',
@@ -28,6 +29,8 @@ export default function RootLayout({ children }) {
           <NavProgress />
         </Suspense>
         <Header />
+        {/* กดหัวคอลัมน์ของทุกตารางเพื่อเรียงข้อมูล */}
+        <TableSort />
         {/* เนื้อหาเว้นที่ให้ sidebar ด้านซ้าย (จอใหญ่) — ความกว้างตาม <html data-sidebar> ดู globals.css */}
         <div className="app-shell flex min-h-screen flex-col">
           <main className="flex-1">{children}</main>
