@@ -333,13 +333,6 @@ export default async function KpiPage({ searchParams }) {
 
             <KpiTargets q={q} sets={sets} />
 
-            <div className="card mt-6 flex flex-wrap items-center justify-between gap-3 border border-rose-200 bg-rose-50/40 px-6 py-4 text-sm text-rose-900">
-              <span>อัตรารหัสยาที่ผิดพลาด และรหัส 24 หลักที่ไม่พบข้อมูล ย้ายไปอยู่ที่เมนูความถูกต้องของรหัสยา</span>
-              <Link href={`/accuracy?${new URLSearchParams(Object.entries(q).filter(([, v]) => v))}`} className="font-semibold text-rose-700 hover:underline">
-                ดูความถูกต้องของรหัสยาของพื้นที่นี้ →
-              </Link>
-            </div>
-
             {q.view === 'hosp' && report.area.hosp && <HospLinks h={report.area.hosp} />}
           </>
         )}
