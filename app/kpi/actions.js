@@ -32,7 +32,7 @@ export async function selectFile(prevState, formData) {
 
   const target = choice === 'latest' ? files[0]?.name : choice;
   if (target && !getDatasets().some((d) => d.file === target)) {
-    ensureImported(year, target);
+    await ensureImported(year, target);
     return { ok: true, preparing: target };
   }
   return { ok: true };
@@ -54,16 +54,16 @@ export async function selectYears(prevState, formData) {
 
 // ตรวจก่อนเปิดช่องกรอกรหัส: มีคนกำลังดึงอยู่ไหม
 export async function checkFetch() {
-  return { busy: fetchInProgress() };
+  return { busy: await fetchInProgress() };
 }
 
 // ดึงรายงาน ณ ปัจจุบัน โดยไม่รอ 22:00 — เฉพาะผู้ดูแลขึ้นไป (ACCESS.fetch)
 export async function fetchNow() {
   if (!(await userFor('fetch'))) return { error: 'ดึงรายงานได้เฉพาะผู้ดูแลระบบ' };
-  const busy = fetchInProgress();
+  const busy = await fetchInProgress();
   if (busy) return { busy };
   // ตรวจซ้ำอีกครั้งตอนสั่ง เผื่อมีคนกดพร้อมกัน
-  if (!runFetchNow()) return { busy: fetchInProgress() || { by: 'ผู้ใช้อื่น' } };
+  if (!(await runFetchNow())) return { busy: (await fetchInProgress()) || { by: 'ผู้ใช้อื่น' } };
   return { started: true };
 }
 

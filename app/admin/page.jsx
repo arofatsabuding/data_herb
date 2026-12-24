@@ -23,7 +23,7 @@ export default async function AdminPage() {
   if (!allowed(user, 'admin')) return <LoginRequired next="/admin" title="เข้าสู่หน้าผู้ดูแลระบบ" user={user} />;
 
   const canApprove = allowed(user, 'approve');
-  const status = referenceStatus();
+  const status = await referenceStatus();
   const files = refs.listReferences().map((f) => ({ ...f, href: f.file ? downloadHref('pub', f.file) : null }));
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">

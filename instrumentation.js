@@ -8,5 +8,10 @@ export async function register() {
     // คำนวณรายงานที่เปิดบ่อยรอไว้ (เฉพาะ npm start — ดู lib/warm.js)
     const { warmCaches } = await import('./lib/warm');
     setTimeout(() => warmCaches('เปิดเซิร์ฟเวอร์'), 5000);
+    // เปิดแบบหลาย process (scripts/cluster.js): worker งานนำเข้าข้อมูลเสร็จ / สลับ herb.db → worker นี้ทำตาม
+    const { onBroadcast } = await import('./lib/cluster');
+    const { reopenHerbDb } = await import('./lib/db');
+    onBroadcast('data-changed', (reason) => warmCaches(reason));
+    onBroadcast('herb-swapped', reopenHerbDb);
   }
 }

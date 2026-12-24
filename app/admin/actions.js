@@ -31,7 +31,7 @@ export async function uploadReference(prevState, formData) {
   }
   const original = path.basename(file.name).slice(0, 200);
   const dest = refs.replaceReference(ref.key, buffer, ext, { original, rows: info.rows, detail: info.detail });
-  rebuildReferences(`อัปโหลด ${path.basename(dest)}`);
+  await rebuildReferences(`อัปโหลด ${path.basename(dest)}`);
   return { ok: `บันทึกเป็น ${path.basename(dest)} แล้ว (${info.detail}) — กำลังสร้างฐานข้อมูลใหม่` };
 }
 

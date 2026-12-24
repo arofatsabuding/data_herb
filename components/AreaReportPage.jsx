@@ -3,6 +3,7 @@
 import { cookies } from 'next/headers';
 import Link from 'next/link';
 import ExcelButton from '@/components/ExcelButton';
+import AreaHospsRow from '@/components/AreaHospsRow';
 import HospDrugsRow from '@/components/HospDrugsRow';
 import KpiFilter from '@/components/KpiFilter';
 import { DEFAULT_HOSPCODE, VIEWS, getAreaOptions, getOfficeTypes, kpiAvailable, parseKpiQuery, setsFromCookies } from '@/lib/kpi';
@@ -282,7 +283,7 @@ function AreaTable({ R, report, q, years }) {
   const rows = [...report.children].sort((a, b) => (gs(b, curYear) ?? -1) - (gs(a, curYear) ?? -1) || String(a.label).localeCompare(String(b.label), 'th'));
   const T = report.totals;
   const tShare = (y) => share(T[y]?.[R.good], T[y]?.rows);
-  const cells = (t) =>
+  const catCells = (t) =>
     R.cats.map((c) => (
       <td key={c.key} className="whitespace-nowrap px-3 py-2 text-right" data-excel={num(t?.[c.key])}>
         <div className="text-gray-800">{num(t?.[c.key])}</div>
@@ -297,7 +298,7 @@ function AreaTable({ R, report, q, years }) {
             แยกตาม{V.childLabel} ({num(rows.length)} {V.child === 'hosp' ? 'แห่ง' : V.childLabel})
           </h2>
           <p className="text-xs text-gray-500">
-            เรียงจาก{R.goodLabel} ปี {curYear} มากไปน้อย · ตัวเลข = จำนวน{R.unit}ปี {curYear} และสัดส่วน (Excel เก็บเฉพาะจำนวน)
+            เรียงจาก{R.goodLabel} ปี {curYear} มากไปน้อย · ตัวเลข = จำนวน{R.unit}ปี {curYear} และสัดส่วน (Excel เก็บเฉพาะจำนวน){R.areaModal && ` · กดที่แถวเพื่อดู${V.child === 'hosp' ? 'รายการยาของหน่วยบริการ' : 'หน่วยบริการและรายการยาในพื้นที่นั้น'}`}
           </p>
         </div>
         <ExcelButton tables={[{ id: `${R.key}-areas`, name: `แยกตาม${V.childLabel}` }]} filename={fileName(R, q, 'areas')} />
@@ -329,10 +330,12 @@ function AreaTable({ R, report, q, years }) {
           </thead>
           <tbody className="divide-y divide-gray-50">
             {rows.map((c, i) => {
-              const href = childHref(R, q, V.child, c.key);
+              // R.areaModal: กดแถว → modal (อำเภอ/จังหวัด/เขต = หน่วยบริการในพื้นที่นั้น · หน่วยบริการ = รายการยา) ชื่อไม่เป็นลิงก์
+              const modal = R.areaModal && c.key;
+              const href = modal ? null : childHref(R, q, V.child, c.key);
               const t = c.byYear[curYear];
-              return (
-                <tr key={c.key || '-'} className="hover:bg-emerald-50/40">
+              const cells = (
+                <>
                   <td className="px-4 py-2 text-gray-400">{i + 1}</td>
                   <td className="px-4 py-2" data-excel={V.child === 'hosp' ? `${c.label} (${c.key})` : c.label}>
                     {href ? (
@@ -355,7 +358,24 @@ function AreaTable({ R, report, q, years }) {
                     </td>
                   )}
                   <td className="px-3 py-2 text-right text-gray-700">{num(t?.rows)}</td>
-                  {cells(t)}
+                  {catCells(t)}
+                </>
+              );
+              if (modal && V.child === 'hosp')
+                return (
+                  <HospDrugsRow key={c.key} hospcode={c.key} name={c.label}>
+                    {cells}
+                  </HospDrugsRow>
+                );
+              if (modal)
+                return (
+                  <AreaHospsRow key={c.key} query={q} childKey={c.key} label={c.label}>
+                    {cells}
+                  </AreaHospsRow>
+                );
+              return (
+                <tr key={c.key || '-'} className="hover:bg-emerald-50/40">
+                  {cells}
                 </tr>
               );
             })}
@@ -373,7 +393,7 @@ function AreaTable({ R, report, q, years }) {
                 </td>
               )}
               <td className="px-3 py-3 text-right">{num(T[curYear]?.rows)}</td>
-              {cells(T[curYear])}
+              {catCells(T[curYear])}
             </tr>
           </tfoot>
         </table>
@@ -439,25 +459,14 @@ function ListTable({ R, list, items, q, curYear, query }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
-              {shown.map((r, i) => {
-                const cells = (
-                  <>
-                    <td className="px-4 py-2 text-gray-400">{i + 1}</td>
-                    {cols.map((c) => (
-                      <Cell key={c.label} R={R} col={c} r={r} plain={list.hospModal} />
-                    ))}
-                  </>
-                );
-                return list.hospModal ? (
-                  <HospDrugsRow key={r.hospcode} hospcode={r.hospcode} name={r.hosp_name || r.hospcode}>
-                    {cells}
-                  </HospDrugsRow>
-                ) : (
-                  <tr key={i} className="hover:bg-emerald-50/40">
-                    {cells}
-                  </tr>
-                );
-              })}
+              {shown.map((r, i) => (
+                <tr key={i} className="hover:bg-emerald-50/40">
+                  <td className="px-4 py-2 text-gray-400">{i + 1}</td>
+                  {cols.map((c) => (
+                    <Cell key={c.label} R={R} col={c} r={r} />
+                  ))}
+                </tr>
+              ))}
             </tbody>
             <tfoot className={`sticky bottom-0 border-t-2 font-bold ${tone.foot}`}>
               <tr>
@@ -481,19 +490,14 @@ function ListTable({ R, list, items, q, curYear, query }) {
   );
 }
 
-// plain = ชื่อหน่วยบริการไม่เป็นลิงก์ (ทั้งแถวกดเปิด modal แทน)
-function Cell({ R, col, r, plain }) {
+function Cell({ R, col, r }) {
   const dash = <span className="text-gray-400">-</span>;
   if (col.type === 'hosp')
     return (
       <td className="px-4 py-2">
-        {plain ? (
-          <span className="font-semibold text-emerald-700">{r.hosp_name || r.hospcode}</span>
-        ) : (
-          <Link href={hrefOf(R, { view: 'hosp', hosp: r.hospcode })} className="font-semibold text-emerald-700 hover:underline">
-            {r.hosp_name || r.hospcode}
-          </Link>
-        )}
+        <Link href={hrefOf(R, { view: 'hosp', hosp: r.hospcode })} className="font-semibold text-emerald-700 hover:underline">
+          {r.hosp_name || r.hospcode}
+        </Link>
         <div className="text-xs text-gray-500">
           <span className="mono">{r.hospcode}</span>
           {r.district && ` · อ.${r.district}`}
