@@ -139,7 +139,7 @@ export default async function KpiPage({ searchParams }) {
   const sets = resolveSets(prefs, chosenYears);
   if (!sets.length) return <EmptyState />;
   // ไฟล์ที่เลือกแต่ยังไม่ได้นำเข้า → สั่งนำเข้าเบื้องหลัง ระหว่างนี้ใช้ไฟล์ล่าสุดที่มี
-  for (const s of sets) if (s.pending) ensureImported(s.year, s.pending);
+  for (const s of sets) if (s.pending) await ensureImported(s.year, s.pending);
 
   // เทียบปีล่าสุดที่มีข้อมูล (ค่าเริ่มต้น 2569 → 2570) — การเปลี่ยนแปลงเทียบกับปีก่อนหน้าเสมอ
   const years = sets.map((s) => s.year);
@@ -152,7 +152,7 @@ export default async function KpiPage({ searchParams }) {
   const report = missing ? null : getCompareReport(q, sets);
   // เปรียบเทียบ 2 ช่วงเวลาในปีเดียวกัน (sy = ปี, sa / sb = ไฟล์) — ไฟล์ที่ยังไม่ได้นำเข้า → นำเข้าเบื้องหลัง
   const snap = report ? resolveSnapshots(sp.sy, sp.sa, sp.sb) : null;
-  if (snap) for (const f of snap.pending) ensureImported(snap.year, f);
+  if (snap) for (const f of snap.pending) await ensureImported(snap.year, f);
   const snapData = getSnapshotCompare(q, snap);
   const options = getAreaOptions();
   const types = getOfficeTypes();
@@ -222,7 +222,7 @@ export default async function KpiPage({ searchParams }) {
           }}
           compareAction={selectYears}
           years={dataOptions(sets, prefs)}
-          fetching={fetchInProgress()}
+          fetching={await fetchInProgress()}
           roundText={roundText()}
           selectAction={selectFile}
           canFetch={allowed(viewer, 'fetch')}

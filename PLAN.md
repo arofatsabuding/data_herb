@@ -104,3 +104,4 @@
 - (2026-10-25) `npm run dev` build ที่ `.next-dev` แยกจาก `npm start` (`.next`) และไม่ดึงข้อมูล 22:00 (ดึงเฉพาะ `npm start`) — เครื่องทีมไม่ต้องตั้ง `OPENDATA_CRON=off` แล้ว
 - ทำบน branch แยก → merge เข้า `main` → push → build + restart เซิร์ฟเวอร์ :4000 (`systemctl stop/start herbcenter`) — งานถือว่าเสร็จเมื่อขึ้นเว็บจริงแล้ว
 - เทคโนโลยี: Next.js 15 (App Router) + JavaScript (.jsx), SQLite (better-sqlite3), Tailwind v3 · dev พอร์ต 3000, production พอร์ต 4000
+- 2026-12-24: `npm start` เปิดหลาย process (1 ต่อ CPU core, `scripts/cluster.js`) — ทดสอบ 30 คนพร้อมกันเปิดหน้าที่ยังไม่เก็บผล: ค่ากลาง 1.60 → 0.67 วินาที · 40 คนหน้าที่เปิดบ่อย: รวม 40.7 → 13.4 วินาที, 95% 15.3 → 3.7 วินาที
