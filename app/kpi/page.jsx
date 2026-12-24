@@ -34,7 +34,7 @@ import {
 import { MAX_RETRIES, cronEnabled, ensureImported, fetchInProgress } from '@/lib/scheduler';
 import kpiLib from '@/scripts/kpi-lib';
 import { allowed, currentUser } from '@/lib/auth';
-import { TARGET_LEVELS, TARGET_PERIODS, approvedTargets, currentPeriod } from '@/lib/targets';
+import { TARGET_LEVELS, TARGET_PERIODS, approvedTargets, currentPeriod, maskName } from '@/lib/targets';
 import { checkFetch, fetchNow, selectFile, selectYears } from './actions';
 
 export const dynamic = 'force-dynamic';
@@ -331,7 +331,7 @@ export default async function KpiPage({ searchParams }) {
             {/* ต่อจากการเปรียบเทียบ 2 ช่วงเวลา: เทียบ 2 ปีแบบค่าเฉลี่ย */}
             <KpiPace report={report} q={q} sets={sets} />
 
-            <KpiTargets q={q} sets={sets} />
+            <KpiTargets q={q} sets={sets} fullNames={Boolean(viewer)} />
 
             {q.view === 'hosp' && report.area.hosp && <HospLinks h={report.area.hosp} />}
           </>
@@ -1069,7 +1069,8 @@ const TARGET_VIEW_LEVELS = {
 
 // ผลงานปีล่าสุดเทียบค่าเป้าหมาย (รอบ 3 / 6 / 9 / 12 เดือน) แยกตารางตามระดับ: เขตสุขภาพ / จังหวัด / อำเภอ / หน่วยบริการ
 // แต่ละพื้นที่มีค่าเป้าหมายของตัวเอง (ไม่ได้รวมจากระดับล่าง) — แสดงเฉพาะพื้นที่ที่มีค่าเป้าหมายที่อนุมัติแล้ว
-function KpiTargets({ q, sets }) {
+// fullNames = ผู้ชมเข้าสู่ระบบแล้ว → เห็นชื่อผู้แก้ไขเต็ม · ไม่ได้เข้าสู่ระบบ → ชื่อปิดบางส่วน (maskName) — ดู /privacy
+function KpiTargets({ q, sets, fullNames = false }) {
   const curSet = sets[sets.length - 1];
   if (!curSet) return null;
   const e = elapsedDays(curSet);
@@ -1081,7 +1082,17 @@ function KpiTargets({ q, sets }) {
       const values = getAreaValues(q, curSet.ds, level, targets.map((t) => t.code));
       const rows = targets
         .filter((t) => values[t.code])
-        .map((t) => ({ ...t, ...values[t.code], name: values[t.code].name || t.area_name, value: values[t.code].kpi_value || 0 }))
+        // เก็บเฉพาะช่องที่ใช้แสดง — ชื่อผู้แก้ไขปิดบางส่วนตั้งแต่ตรงนี้ถ้าผู้ชมไม่ได้เข้าสู่ระบบ (ชื่อเต็มไม่ออกจากเซิร์ฟเวอร์)
+        .map((t) => ({
+          code: t.code,
+          province: values[t.code].province,
+          ...Object.fromEntries(TARGET_PERIODS.map((p) => [p.key, t[p.key]])),
+          editor: fullNames ? t.submitted_name || '-' : maskName(t.submitted_name),
+          submitted_at: t.submitted_at,
+          reviewed_at: t.reviewed_at,
+          name: values[t.code].name || t.area_name,
+          value: values[t.code].kpi_value || 0,
+        }))
         .sort((a, b) => b.value / (b.target_12m || 1) - a.value / (a.target_12m || 1));
       return { level, rows };
     })
@@ -1119,7 +1130,11 @@ function KpiTargets({ q, sets }) {
   );
 }
 
+// วันที่แบบไทยสั้น เช่น 24 ธ.ค. 2569
+const thDay = (t) => (t ? new Date(t).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', dateStyle: 'medium' }) : '-');
+
 function TargetLevelTable({ level, rows, q, cy, now }) {
+  const who = (r) => r.editor;
   const L = TARGET_LEVELS[level];
   const pct = (v, t) => (Number(t) > 0 ? (v / t) * 100 : null);
   const sum = (k) => rows.reduce((s, r) => s + Number(r[k] || 0), 0);
@@ -1168,6 +1183,10 @@ function TargetLevelTable({ level, rows, q, cy, now }) {
                   {p.key === now && <span className="ml-1 text-xs font-normal text-amber-700">(รอบปัจจุบัน)</span>}
                 </th>
               ))}
+              <th rowSpan={2} className="min-w-[12rem] border-l border-emerald-100 px-4 py-2 align-bottom font-semibold">
+                แก้ไขล่าสุด
+                <div className="text-xs font-normal text-gray-500">(ผู้ขอแก้ · วันที่ขอแก้)</div>
+              </th>
             </tr>
             <tr>
               {/* แถวหัวตารางที่ 2 ใน Excel: เว้น 3 คอลัมน์แรกให้ตรงกับข้อมูล */}
@@ -1193,6 +1212,12 @@ function TargetLevelTable({ level, rows, q, cy, now }) {
                   {level === 'hosp' && <span className="mono ml-1 text-xs text-gray-500">{r.code}</span>}
                 </td>
                 {cells(r)}
+                <td className="border-l border-gray-100 px-4 py-2" data-excel={`${who(r)} · ขอแก้ ${thDay(r.submitted_at)} · อนุมัติ ${thDay(r.reviewed_at)}`}>
+                  <div className="whitespace-nowrap text-gray-700">{who(r)}</div>
+                  <div className="whitespace-nowrap text-xs text-gray-500" title={`อนุมัติ ${thDay(r.reviewed_at)}`}>
+                    ขอแก้ {thDay(r.submitted_at)}
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -1202,6 +1227,7 @@ function TargetLevelTable({ level, rows, q, cy, now }) {
                 รวม ({num(rows.length)} {L.label})
               </td>
               {cells({ value: sum('value'), ...Object.fromEntries(TARGET_PERIODS.map((p) => [p.key, sumTarget(p.key)])) }, 'px-4 py-3')}
+              <td className="border-l border-emerald-100"></td>
             </tr>
           </tfoot>
         </table>

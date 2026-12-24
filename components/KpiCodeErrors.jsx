@@ -33,20 +33,22 @@ function RateBar({ value }) {
   );
 }
 
-const MEASURES = [
-  { label: 'รายการยา (หน่วยบริการ × รหัสยา)', total: 'rows', bad: 'bad_rows', unit: 'รายการ' },
-];
+// หน่วยนับ: รายการยา (หน่วยบริการ × รหัสยา) หรือ byCode = รหัสยาไม่ซ้ำในพื้นที่ (เมนูความถูกต้องของรหัสยา)
+const BY_ROW = { label: 'รายการยา (หน่วยบริการ × รหัสยา)', by: 'รายการยา', total: 'rows', bad: 'bad_rows', unit: 'รายการ' };
+const BY_CODE = { label: 'รหัสยาไม่ซ้ำในพื้นที่', by: 'รหัสยาไม่ซ้ำ', total: 'codes', bad: 'bad_codes', unit: 'รหัส' };
 
 // detailQuery = พื้นที่ที่เลือก (q ของหน้า /kpi) — ใส่มาแล้วกดตรงไหนของแถวก็ได้ จะเปิดหน้าต่างแสดงรหัสที่ผิดแยกตามหน่วยบริการ (ไม่ลิงก์ไปหน้าพื้นที่)
 // ไม่ใส่ = ชื่อแถวเป็นลิงก์ไปหน้าพื้นที่ (childHref)
-export default function KpiCodeErrors({ data, years, childLabel, childHref, detailQuery, filename = 'code_errors', title = 'อัตรารหัสยาที่ผิดพลาด' }) {
+export default function KpiCodeErrors({ data, years, childLabel, childHref, detailQuery, filename = 'code_errors', title = 'อัตรารหัสยาที่ผิดพลาด', byCode = false }) {
+  const M = byCode ? BY_CODE : BY_ROW;
+  const MEASURES = [M];
   const T = (y) => data.totals[y] || {};
   const curYear = years[years.length - 1];
   const pairs = yearPairs(years);
   const before = (y) => years[years.indexOf(y) - 1] ?? null;
   const changeLabel = ([a, b]) => (pairs.length > 1 ? `เปลี่ยนแปลง ${a}→${b}` : 'เปลี่ยนแปลง');
   const href = (c) => (detailQuery ? null : childHref?.(c.key));
-  const childRate = (c, y) => rate(c.byYear[y]?.bad_rows, c.byYear[y]?.rows);
+  const childRate = (c, y) => rate(c.byYear[y]?.[M.bad], c.byYear[y]?.[M.total]);
   const children = [...data.children].sort(
     (a, b) => (childRate(b, curYear) ?? -1) - (childRate(a, curYear) ?? -1) || String(a.key).localeCompare(String(b.key))
   );
@@ -76,17 +78,17 @@ export default function KpiCodeErrors({ data, years, childLabel, childHref, deta
 
       <div className={`grid gap-4 p-6 sm:grid-cols-2 ${years.length > 2 ? 'lg:grid-cols-3' : ''}`}>
         {years.map((y) => {
-          const r = rate(T(y).bad_rows, T(y).rows);
+          const r = rate(T(y)[M.bad], T(y)[M.total]);
           return (
             <div key={y} className={`rounded-2xl border p-4 ${y === curYear ? 'border-rose-300 bg-rose-50' : 'border-rose-100 bg-rose-50/30'}`}>
-              <div className="text-sm text-gray-500">ปี {y} · นับตามรายการยา</div>
+              <div className="text-sm text-gray-500">ปี {y} · นับตาม{M.by}</div>
               <div className={`text-3xl font-bold ${y === curYear ? 'text-rose-600' : 'text-gray-700'}`}>{pct(r)}</div>
               <div className="mt-1 text-sm text-gray-600">
-                ทั้งหมด {num(T(y).rows)} รายการ · ผิดพลาด {num(T(y).bad_rows)} รายการ
+                ทั้งหมด {num(T(y)[M.total])} {M.unit} · ผิดพลาด {num(T(y)[M.bad])} {M.unit}
               </div>
               {before(y) && (
                 <div className="mt-2 text-xs text-gray-500">
-                  เทียบปี {before(y)}: <RateDelta prev={rate(T(before(y)).bad_rows, T(before(y)).rows)} cur={r} />
+                  เทียบปี {before(y)}: <RateDelta prev={rate(T(before(y))[M.bad], T(before(y))[M.total])} cur={r} />
                 </div>
               )}
             </div>
@@ -148,7 +150,7 @@ export default function KpiCodeErrors({ data, years, childLabel, childHref, deta
               <tr>
                 <th className="px-4 py-3 font-semibold">#</th>
                 <th className="px-4 py-3 font-semibold">
-                  {childLabel} (นับตามรายการยา)
+                  {childLabel} (นับตาม{M.by})
                   {detailQuery && <div className="text-xs font-normal text-rose-800/70">กดที่แถวเพื่อดูว่ารหัสที่ผิดมาจากหน่วยบริการใด</div>}
                 </th>
                 {years.map((y) => (
@@ -181,7 +183,7 @@ export default function KpiCodeErrors({ data, years, childLabel, childHref, deta
                       <td key={y} className="px-4 py-2 text-right">
                         <div className={y === curYear ? 'font-semibold text-gray-800' : 'text-gray-600'}>{pct(childRate(c, y))}</div>
                         <div className="text-xs text-gray-500">
-                          {num(c.byYear[y]?.bad_rows)} / {num(c.byYear[y]?.rows)}
+                          {num(c.byYear[y]?.[M.bad])} / {num(c.byYear[y]?.[M.total])}
                         </div>
                         <RateBar value={childRate(c, y)} />
                       </td>
@@ -211,15 +213,15 @@ export default function KpiCodeErrors({ data, years, childLabel, childHref, deta
                 </td>
                 {years.map((y) => (
                   <td key={y} className="px-4 py-3 text-right">
-                    {pct(rate(T(y).bad_rows, T(y).rows))}
+                    {pct(rate(T(y)[M.bad], T(y)[M.total]))}
                     <div className="text-xs font-normal text-gray-500">
-                      {num(T(y).bad_rows)} / {num(T(y).rows)}
+                      {num(T(y)[M.bad])} / {num(T(y)[M.total])}
                     </div>
                   </td>
                 ))}
                 {pairs.map(([a, b]) => (
                   <td key={`${a}-${b}`} className="px-4 py-3 text-right">
-                    <RateDelta prev={rate(T(a).bad_rows, T(a).rows)} cur={rate(T(b).bad_rows, T(b).rows)} />
+                    <RateDelta prev={rate(T(a)[M.bad], T(a)[M.total])} cur={rate(T(b)[M.bad], T(b)[M.total])} />
                   </td>
                 ))}
               </tr>

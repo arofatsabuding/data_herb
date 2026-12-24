@@ -1,4 +1,4 @@
-// Excel ตารางรายการ (ทั้งหมด) ของเมนูยาสมุนไพร GMP / ความถูกต้องของรหัสยา / ยาสมุนไพรมากกว่า 10 รายการ
+// Excel ตารางรายการ (ทั้งหมด) ของเมนูยาสมุนไพร GMP / ความถูกต้องของรหัสยา / ยาสมุนไพรไม่น้อยกว่า 10 รายการ
 // /api/area-report/<report>/<list>?view=...&province=... — ปี/ไฟล์ข้อมูลตาม cookie เหมือนหน้าเว็บ
 import { cookies } from 'next/headers';
 import { xlsxResponse } from '@/lib/excel';

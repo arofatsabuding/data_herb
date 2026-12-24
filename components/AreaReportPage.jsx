@@ -1,8 +1,9 @@
-// หน้ารายงานแยกกลุ่มทุกระดับพื้นที่ (ยาสมุนไพร GMP / ความถูกต้องของรหัสยา / ยาสมุนไพรมากกว่า 10 รายการ)
+// หน้ารายงานแยกกลุ่มทุกระดับพื้นที่ (ยาสมุนไพร GMP / ความถูกต้องของรหัสยา / ยาสมุนไพรไม่น้อยกว่า 10 รายการ)
 // รายงานกำหนดที่ lib/area-report.js (REPORTS) — หน้า app/<path>/page.jsx แค่ส่ง reportKey มา
 import { cookies } from 'next/headers';
 import Link from 'next/link';
 import ExcelButton from '@/components/ExcelButton';
+import HospDrugsRow from '@/components/HospDrugsRow';
 import KpiFilter from '@/components/KpiFilter';
 import { DEFAULT_HOSPCODE, VIEWS, getAreaOptions, getOfficeTypes, kpiAvailable, parseKpiQuery, setsFromCookies } from '@/lib/kpi';
 import { LIST_LIMIT, REPORTS, catOf, getAreaReport, listUnit, reportAvailable } from '@/lib/area-report';
@@ -438,14 +439,25 @@ function ListTable({ R, list, items, q, curYear, query }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
-              {shown.map((r, i) => (
-                <tr key={i} className="hover:bg-emerald-50/40">
-                  <td className="px-4 py-2 text-gray-400">{i + 1}</td>
-                  {cols.map((c) => (
-                    <Cell key={c.label} R={R} col={c} r={r} />
-                  ))}
-                </tr>
-              ))}
+              {shown.map((r, i) => {
+                const cells = (
+                  <>
+                    <td className="px-4 py-2 text-gray-400">{i + 1}</td>
+                    {cols.map((c) => (
+                      <Cell key={c.label} R={R} col={c} r={r} plain={list.hospModal} />
+                    ))}
+                  </>
+                );
+                return list.hospModal ? (
+                  <HospDrugsRow key={r.hospcode} hospcode={r.hospcode} name={r.hosp_name || r.hospcode}>
+                    {cells}
+                  </HospDrugsRow>
+                ) : (
+                  <tr key={i} className="hover:bg-emerald-50/40">
+                    {cells}
+                  </tr>
+                );
+              })}
             </tbody>
             <tfoot className={`sticky bottom-0 border-t-2 font-bold ${tone.foot}`}>
               <tr>
@@ -469,14 +481,19 @@ function ListTable({ R, list, items, q, curYear, query }) {
   );
 }
 
-function Cell({ R, col, r }) {
+// plain = ชื่อหน่วยบริการไม่เป็นลิงก์ (ทั้งแถวกดเปิด modal แทน)
+function Cell({ R, col, r, plain }) {
   const dash = <span className="text-gray-400">-</span>;
   if (col.type === 'hosp')
     return (
       <td className="px-4 py-2">
-        <Link href={hrefOf(R, { view: 'hosp', hosp: r.hospcode })} className="font-semibold text-emerald-700 hover:underline">
-          {r.hosp_name || r.hospcode}
-        </Link>
+        {plain ? (
+          <span className="font-semibold text-emerald-700">{r.hosp_name || r.hospcode}</span>
+        ) : (
+          <Link href={hrefOf(R, { view: 'hosp', hosp: r.hospcode })} className="font-semibold text-emerald-700 hover:underline">
+            {r.hosp_name || r.hospcode}
+          </Link>
+        )}
         <div className="text-xs text-gray-500">
           <span className="mono">{r.hospcode}</span>
           {r.district && ` · อ.${r.district}`}

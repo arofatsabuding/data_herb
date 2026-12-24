@@ -13,7 +13,7 @@ function CodeErrorSections({ q, sets, years }) {
   return (
     <>
       <div className="mb-6">
-        <KpiCodeErrors data={getCodeErrors(q, sets)} years={years} childLabel={VIEWS[q.view].childLabel} detailQuery={q} filename={file} />
+        <KpiCodeErrors data={getCodeErrors(q, sets)} years={years} childLabel={VIEWS[q.view].childLabel} detailQuery={q} filename={file} byCode />
       </div>
       <NotFound24 items={getNotFound24(q, sets)} q={q} years={years} />
     </>
