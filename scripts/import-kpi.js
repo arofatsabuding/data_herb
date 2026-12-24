@@ -59,6 +59,7 @@ function main() {
   }
 
   kpi.pruneDatasets(db);
+  kpi.analyzeDb(db);
   db.close();
 }
 

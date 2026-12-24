@@ -198,6 +198,8 @@ curl -X POST https://herb.thaipadi.com/api/v1/drugs/check -H "Content-Type: appl
 | `SESSION_SECRET` | สุ่มเก็บที่ `data/session-secret` | secret ของ cookie เข้าสู่ระบบ (8 ชั่วโมง) |
 | `OPENDATA_CRON` | เปิดเฉพาะ `npm start` | `on` / `off` = บังคับเปิด/ปิดการดึงอัตโนมัติ |
 | `OPENDATA_CRON_TIME` | `0 22 * * *` | เวลาดึง (cron) |
+| `MEMO` | เปิดเฉพาะ `npm start` | `on` / `off` = เก็บผลรายงานในหน่วยความจำ (`lib/memo.js` — ล้างเองเมื่อนำเข้าข้อมูลใหม่) |
+| `WARM_CACHE` | `on` | `off` = ไม่คำนวณรายงานรอไว้ตอนเปิดเซิร์ฟเวอร์ / หลังนำเข้า (`lib/warm.js` ~25 วินาที: ประเทศ + ทุกเขต + ทุกจังหวัด) |
 | `OPENDATA_FETCH_YEAR` / `OPENDATA_FALLBACK_YEAR` | `auto` / `none` | ปีที่ดึง / ปีที่ดึงแทนเมื่อ API ไม่มีข้อมูลปี 2570 (`none` = ไม่ดึง · ไฟล์บันทึกในโฟลเดอร์ของปีที่ดึงได้จริง) |
 | `KPI_MAX_DATASETS` | 12 | จำนวนไฟล์ตัวชี้วัดที่เก็บในฐานข้อมูลพร้อมกัน |
 

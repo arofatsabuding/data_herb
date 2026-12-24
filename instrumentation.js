@@ -5,5 +5,8 @@ export async function register() {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
     const { startOpendataScheduler } = await import('./lib/scheduler');
     startOpendataScheduler();
+    // คำนวณรายงานที่เปิดบ่อยรอไว้ (เฉพาะ npm start — ดู lib/warm.js)
+    const { warmCaches } = await import('./lib/warm');
+    setTimeout(() => warmCaches('เปิดเซิร์ฟเวอร์'), 5000);
   }
 }

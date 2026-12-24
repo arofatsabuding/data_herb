@@ -275,6 +275,7 @@ async function main() {
   const s = kpi.importDatasetRows(db, SAVE_YEAR, rows, path.basename(file));
   log(`นำเข้า kpi.db ปี ${SAVE_YEAR}: ${s.hosp} หน่วยบริการ · มูลค่า ${Math.round(s.kpi).toLocaleString()} บาท`);
   kpi.pruneDatasets(db, log);
+  kpi.analyzeDb(db);
   db.close();
   log(`เสร็จสิ้น (ใช้เวลา ${Math.round((Date.now() - started) / 1000)} วินาที)`);
 }
