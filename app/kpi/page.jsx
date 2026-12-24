@@ -2,7 +2,6 @@ import { cookies } from 'next/headers';
 import Link from 'next/link';
 import Change from '@/components/KpiChange';
 import ExcelButton from '@/components/ExcelButton';
-import KpiCodeErrors from '@/components/KpiCodeErrors';
 import KpiDataBar from '@/components/KpiDataBar';
 import KpiFilter from '@/components/KpiFilter';
 import {
@@ -18,7 +17,6 @@ import {
   elapsedDays,
   getAreaValues,
   getAreaOptions,
-  getCodeErrors,
   getCompareReport,
   getDatasets,
   getOfficeTypes,
@@ -152,7 +150,6 @@ export default async function KpiPage({ searchParams }) {
 
   const { q, missing } = parseKpiQuery(sp);
   const report = missing ? null : getCompareReport(q, sets);
-  const codeErrors = report ? getCodeErrors(q, sets) : null;
   // เปรียบเทียบ 2 ช่วงเวลาในปีเดียวกัน (sy = ปี, sa / sb = ไฟล์) — ไฟล์ที่ยังไม่ได้นำเข้า → นำเข้าเบื้องหลัง
   const snap = report ? resolveSnapshots(sp.sy, sp.sa, sp.sb) : null;
   if (snap) for (const f of snap.pending) ensureImported(snap.year, f);
@@ -336,16 +333,12 @@ export default async function KpiPage({ searchParams }) {
 
             <KpiTargets q={q} sets={sets} />
 
-            <KpiCodeErrors
-              data={codeErrors}
-              years={years}
-              childLabel={VIEWS[q.view].childLabel}
-              childHref={(key) => childHref(q, VIEWS[q.view].child, key)}
-              detailQuery={q}
-              filename={kpiFile(q, 'code_errors')}
-            />
-
-            <NotFound24 items={report.notFound24} q={q} years={years} />
+            <div className="card mt-6 flex flex-wrap items-center justify-between gap-3 border border-rose-200 bg-rose-50/40 px-6 py-4 text-sm text-rose-900">
+              <span>อัตรารหัสยาที่ผิดพลาด และรหัส 24 หลักที่ไม่พบข้อมูล ย้ายไปอยู่ที่เมนูความถูกต้องของรหัสยา</span>
+              <Link href={`/accuracy?${new URLSearchParams(Object.entries(q).filter(([, v]) => v))}`} className="font-semibold text-rose-700 hover:underline">
+                ดูความถูกต้องของรหัสยาของพื้นที่นี้ →
+              </Link>
+            </div>
 
             {q.view === 'hosp' && report.area.hosp && <HospLinks h={report.area.hosp} />}
           </>
@@ -970,85 +963,6 @@ function HospDrugs({ drugs, q, years }) {
           />
         </table>
       </div>
-    </section>
-  );
-}
-
-// รหัส 24 หลักที่ไม่พบในไฟล์รหัสยาแผนไทย 24 หลัก — แยกแสดงต่างหาก
-function NotFound24({ items, q, years }) {
-  const curYear = years[years.length - 1];
-  const total = items.total ?? items.length;
-  const isHosp = q.view === 'hosp';
-  const get = (d, y, f) => d.byYear[y]?.[f] || 0;
-  const xlsx = `/api/kpi/not-found-24?${new URLSearchParams(Object.entries(q).filter(([, v]) => v))}`;
-  return (
-    <section className="card mt-6 overflow-hidden border border-amber-200">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-100 bg-amber-50/60 px-6 py-4">
-        <div>
-          <h2 className="text-lg font-bold text-amber-900">รหัส 24 หลักที่ไม่พบข้อมูล ({num(total)} รหัส)</h2>
-          <p className="text-xs text-amber-800">
-            ไม่พบในไฟล์รหัสยาแผนไทย 24 หลัก จึงไม่มีชื่อยาและรหัสที่มาของยา
-            {total > items.length && ` · แสดง ${num(items.length)} รหัสแรก (เรียงตามครั้ง UC ปี ${curYear})`}
-          </p>
-        </div>
-        {total > 0 && (
-          <ExcelButton href={xlsx} tone="amber" label="ดาวน์โหลด Excel ทั้งหมด" />
-        )}
-      </div>
-      {total === 0 ? (
-        <div className="px-6 py-6 text-center text-sm text-gray-500">พบรหัส 24 หลักครบทุกรายการ</div>
-      ) : (
-        <div className="max-h-[36rem] overflow-auto">
-          <table className="w-full text-sm">
-            <thead className="sticky top-0 bg-amber-50 text-left text-amber-900">
-              <tr>
-                <th className="px-4 py-3 font-semibold">#</th>
-                <th className="px-4 py-3 font-semibold">รหัส 24 หลัก</th>
-                <th className="px-4 py-3 font-semibold">กลุ่มยา (11 หลัก)</th>
-                {!isHosp && <th className="whitespace-nowrap px-4 py-3 text-right font-semibold">หน่วยบริการ</th>}
-                {years.map((y) => (
-                  <th key={y} className="whitespace-nowrap px-4 py-3 text-right font-semibold">
-                    ครั้ง UC {y}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {items.map((d, i) => (
-                <tr key={d.code24} className="hover:bg-amber-50/40">
-                  <td className="px-4 py-2 text-gray-400">{i + 1}</td>
-                  <td className="px-4 py-2">
-                    <Code24 d={d} />
-                  </td>
-                  <td className="px-4 py-2">
-                    {d.price === null ? <span className="text-gray-400">{NOT_IN_GROUP}</span> : d.full_name}
-                    <div className="mono text-xs text-gray-500">{d.code11 || '-'}</div>
-                  </td>
-                  {!isHosp && (
-                    <td className="px-4 py-2 text-right">
-                      {num(Math.max(...years.map((y) => get(d, y, 'hosp_count'))))}
-                    </td>
-                  )}
-                  {years.map((y) => (
-                    <td key={y} className="px-4 py-2 text-right">
-                      {num(get(d, y, 'vs_uc'))}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-            <DrugTotalRow
-              label={`รวมทั้งหมด (${num(total)} รหัส)`}
-              sums={items.sums || sumByYear(items, ['vs_uc', 'kpi_value'])}
-              years={years}
-              before={isHosp ? 3 : 4}
-              showChange={false}
-              showValue={false}
-              sticky
-            />
-          </table>
-        </div>
-      )}
     </section>
   );
 }
