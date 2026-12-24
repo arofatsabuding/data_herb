@@ -70,7 +70,7 @@ npm run test:smoke      # ตรวจหน้าเว็บ/API/MCP ของ
 | `scripts/import.js` + `schema.sql` | สร้าง herb.db; `scripts/kpi-lib.js` + `import-kpi.js` สร้าง kpi.db; `scripts/reference-files.js` ไฟล์อ้างอิง (`publicfiles/<ชื่อไฟล์>/` เก็บทุกรุ่น ใช้รุ่นใหม่สุด) + ตรวจรูปแบบไฟล์ที่อัปโหลด |
 
 ฐานข้อมูล (ไม่อยู่ใน git — สร้างจากสคริปต์):
-- `data/herb.db`: `drug_codes`, `ttmt_master`, `drug_group_rates`, `meta`, view `drug_lookup`
+- `data/herb.db`: `drug_codes`, `ttmt_master`, `drug_group_rates`, `gmp_manufacturers` (รหัสผู้ผลิต GMP — ไฟล์ไม่บังคับ, `manufacturer_code` 5 หลัก ↔ `drug_codes.manufacturer_code`, ยังไม่ใช้แสดงผล), `meta`, view `drug_lookup`
 - `data/auth.db`: `users` (cid_hash, cid_masked, name, role), `login_log` — สร้างเองตอน login ครั้งแรก · `area_targets` (ค่าเป้าหมาย: level zone/province/district/hosp + code, status pending/approved/rejected/replaced — ตาราง `hosp_targets` รุ่นแรกย้ายเข้าเองอัตโนมัติ) — สร้างเองตอนใช้ครั้งแรก
 - `data/kpi.db`: `datasets` (1 ไฟล์ = 1 dataset), `sttm4` (หน่วยบริการ × รหัสยา), `kpi_hosp` (สรุปรายหน่วยบริการ), `dtam24`, `herbal_drug_master_11`, `health_office`, `health_office_type`
 

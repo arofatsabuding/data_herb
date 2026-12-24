@@ -105,14 +105,14 @@ export default function CodeErrorRow({ query, childKey, label, childLabel, class
       ],
     },
     {
-      name: 'รหัสที่ผิดพลาด',
+      name: `รหัสที่ผิดพลาด ปี ${view.cy}`,
       rows: [
-        ['ปี', 'รหัสหน่วยบริการ', 'หน่วยบริการ', 'อำเภอ', 'จังหวัด', 'รหัสที่ส่งมา', 'ครั้งที่จ่าย UC'],
+        ['รหัสหน่วยบริการ', 'หน่วยบริการ', 'อำเภอ', 'จังหวัด', 'รหัสที่ส่งมา', 'กลุ่มยา 11 หลัก', 'ชื่อกลุ่มยา', 'ครั้งที่จ่าย UC'],
         ...data.codes.map((c) => {
           const h = nameOf.get(c.hospcode) || {};
-          return [c.year, c.hospcode, h.name || '', h.district || '', h.province || '', c.code || '(ว่าง)', c.vs_uc];
+          return [c.hospcode, h.name || '', h.district || '', h.province || '', c.code || '(ว่าง)', c.code11, c.group11, c.vs_uc];
         }),
-        ['รวม', `${data.codes.length} รายการ`, '', '', '', '', data.codes.reduce((s, c) => s + Number(c.vs_uc || 0), 0)],
+        [`รวม ${data.codes.length} รายการ`, '', '', '', '', '', '', data.codes.reduce((s, c) => s + Number(c.vs_uc || 0), 0)],
       ],
     },
   ];
@@ -229,7 +229,7 @@ export default function CodeErrorRow({ query, childKey, label, childLabel, class
                               {codes.length ? (
                                 <div className="flex flex-wrap gap-1">
                                   {codes.slice(0, SHOW_CODES).map((c) => (
-                                    <span key={c.code} className="mono rounded-md bg-rose-50 px-1.5 py-0.5 text-xs text-rose-800" title={`ครั้งที่จ่าย UC ${num(c.vs_uc)}`}>
+                                    <span key={c.code} className="mono rounded-md bg-rose-50 px-1.5 py-0.5 text-xs text-rose-800" title={`กลุ่มยา 11 หลัก ${c.code11 || '-'}: ${c.group11} · ครั้งที่จ่าย UC ${num(c.vs_uc)}`}>
                                       {c.code || '(ว่าง)'} <span className="text-rose-500">({num(c.vs_uc)})</span>
                                     </span>
                                   ))}
@@ -268,7 +268,7 @@ export default function CodeErrorRow({ query, childKey, label, childLabel, class
                           );
                         })}
                         <td className="px-4 py-3 text-xs font-normal text-gray-500">
-                          รหัสที่ผิดปี {view.cy}: {num(data.codes.filter((c) => c.year === view.cy).length)} รายการ
+                          รหัสที่ผิดปี {view.cy}: {num(data.codes.length)} รายการ
                         </td>
                       </tr>
                     </tfoot>

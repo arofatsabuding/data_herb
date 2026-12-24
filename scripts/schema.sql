@@ -54,6 +54,18 @@ CREATE TABLE drug_group_rates (
   subtype    INTEGER
 );
 
+-- รหัสผู้ผลิต GMP (จาก gmp_manufacturers.xlsx — ไม่บังคับ ไม่มีไฟล์ = ตารางว่าง) · 1 แถวใน Excel = 1 แถว (รหัสซ้ำได้)
+-- manufacturer_code = รหัส 5 หลัก (เติม 0 ข้างหน้า) ตรงกับ drug_codes.manufacturer_code · ไม่ใช่ตัวเลข (เช่น "ไม่พบรหัสผู้ผลิต…") = NULL เก็บข้อความเดิมใน code_raw
+CREATE TABLE gmp_manufacturers (
+  id                INTEGER PRIMARY KEY,
+  manufacturer      TEXT,
+  manufacturer_code TEXT,
+  code_raw          TEXT,
+  standard          TEXT,      -- มาตรฐาน: GMP / ยกเว้น / -
+  is_gmp            INTEGER    -- ISGMP: 1 / 0
+);
+CREATE INDEX idx_gmp_code ON gmp_manufacturers(manufacturer_code);
+
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);
 
 -- มุมมองรวม: ทุกรหัส 24 หลัก + ข้อมูลจาก Master (ถ้ามี)
