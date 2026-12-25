@@ -1,7 +1,8 @@
 import ComboBox from './ComboBox';
+import SoftForm from './SoftForm';
 import { SearchIcon } from './Icons';
 
-// ฟอร์มค้นหาแบบ GET ธรรมดา — Drug Group/ชื่อยา/ผู้ผลิต/รหัสที่มาของยา พิมพ์เพื่อกรองรายการได้ (ComboBox)
+// ฟอร์มค้นหาแบบ GET (SoftForm: ไม่โหลดทั้งหน้าใหม่) — Drug Group/ชื่อยา/ผู้ผลิต/รหัสที่มาของยา พิมพ์เพื่อกรองรายการได้ (ComboBox)
 export default function SearchForm({
   q = '',
   type = '',
@@ -14,7 +15,7 @@ export default function SearchForm({
   compact = false,
 }) {
   return (
-    <form action="/search" method="get" className={compact ? 'card p-4' : ''}>
+    <SoftForm action="/search" className={compact ? 'card p-4' : ''}>
       {/* แบบละเอียด (หน้าข้อมูลยา): จอกลางให้ช่องค้นหาเต็มแถว ตัวกรองขึ้นแถวใหม่ · จอใหญ่เรียงแถวเดียว */}
       <div className={`flex flex-col gap-3 md:flex-row ${compact ? 'md:flex-wrap lg:flex-nowrap' : ''}`}>
         <div className={`relative flex-1 ${compact ? 'md:basis-full lg:basis-0' : ''}`}>
@@ -83,6 +84,6 @@ export default function SearchForm({
           />
         </div>
       )}
-    </form>
+    </SoftForm>
   );
 }

@@ -11,15 +11,12 @@ import ExcelButton from './ExcelButton';
 const num = (n) => Number(n || 0).toLocaleString('th-TH', { maximumFractionDigits: 0 });
 const rate = (bad, all) => (Number(all) ? (Number(bad || 0) / Number(all)) * 100 : null);
 const pct = (v) => (v === null ? '-' : `${v.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`);
-const PAGE = 200;
-const SHOW_CODES = 6;
 
 export default function CodeErrorRow({ query, childKey, label, childLabel, className = '', children }) {
   const [open, setOpen] = useState(false);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [onlyBad, setOnlyBad] = useState(true);
-  const [limit, setLimit] = useState(PAGE);
 
   async function show() {
     setOpen(true);
@@ -178,10 +175,7 @@ export default function CodeErrorRow({ query, childKey, label, childLabel, class
                     <input
                       type="checkbox"
                       checked={onlyBad}
-                      onChange={(e) => {
-                        setOnlyBad(e.target.checked);
-                        setLimit(PAGE);
-                      }}
+                      onChange={(e) => setOnlyBad(e.target.checked)}
                     />
                     แสดงเฉพาะหน่วยบริการที่มีรหัสผิด
                   </label>
@@ -202,7 +196,7 @@ export default function CodeErrorRow({ query, childKey, label, childLabel, class
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-rose-50">
-                      {rows.slice(0, limit).map((h, i) => {
+                      {rows.map((h, i) => {
                         const codes = view.codesOf.get(h.key) || [];
                         return (
                           <tr key={h.key} className="align-top hover:bg-rose-50/50">
@@ -228,12 +222,11 @@ export default function CodeErrorRow({ query, childKey, label, childLabel, class
                             <td className="px-4 py-2">
                               {codes.length ? (
                                 <div className="flex flex-wrap gap-1">
-                                  {codes.slice(0, SHOW_CODES).map((c) => (
+                                  {codes.map((c) => (
                                     <span key={c.code} className="mono rounded-md bg-rose-50 px-1.5 py-0.5 text-xs text-rose-800" title={`กลุ่มยา 11 หลัก ${c.code11 || '-'}: ${c.group11} · ครั้งที่จ่าย UC ${num(c.vs_uc)}`}>
                                       {c.code || '(ว่าง)'} <span className="text-rose-500">({num(c.vs_uc)})</span>
                                     </span>
                                   ))}
-                                  {codes.length > SHOW_CODES && <span className="text-xs text-gray-500">+ อีก {num(codes.length - SHOW_CODES)} รหัส (ดูใน Excel)</span>}
                                 </div>
                               ) : (
                                 <span className="text-xs text-gray-400">-</span>
@@ -274,13 +267,6 @@ export default function CodeErrorRow({ query, childKey, label, childLabel, class
                     </tfoot>
                   </table>
                 </div>
-                {rows.length > limit && (
-                  <div className="border-t border-rose-100 py-3 text-center">
-                    <button type="button" onClick={() => setLimit((l) => l + PAGE)} className="rounded-xl border border-rose-200 bg-white px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50">
-                      แสดงเพิ่ม (แสดงอยู่ {num(limit)} จาก {num(rows.length)} แห่ง — ดาวน์โหลด Excel ได้ครบ)
-                    </button>
-                  </div>
-                )}
               </>
             )}
           </div>

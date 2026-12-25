@@ -30,13 +30,16 @@ export default function NavProgress() {
       setLoading(true);
     };
     const onShow = () => setLoading(false); // กลับมาด้วยปุ่ม back (bfcache)
+    const onSoft = () => setLoading(true); // ฟอร์ม SoftForm (ส่งแบบ client navigation)
 
     document.addEventListener('click', onClick);
     document.addEventListener('submit', onSubmit);
+    document.addEventListener('herb:navstart', onSoft);
     window.addEventListener('pageshow', onShow);
     return () => {
       document.removeEventListener('click', onClick);
       document.removeEventListener('submit', onSubmit);
+      document.removeEventListener('herb:navstart', onSoft);
       window.removeEventListener('pageshow', onShow);
     };
   }, []);
